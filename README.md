@@ -19,6 +19,8 @@ Deux façons de jouer :
 
 À venir : Blind Test.
 
+**NumWorks (expérimental)** : une calculatrice NumWorks peut rejoindre un salon comme un joueur via la page `numworks.html` (appli `kiwi.nwa` + liaison USB/WebUSB, 4 à la suite pour l'instant). Diagnostic : `usb-test.html`. Détails, protocole KiwiLink et procédure de test : [`numworks/README.md`](numworks/README.md).
+
 ## Comment ça marche
 
 - **Site statique** (HTML/CSS/JS, aucun build) hébergé sur GitHub Pages.

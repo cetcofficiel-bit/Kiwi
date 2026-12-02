@@ -98,7 +98,8 @@ export default {
     function leadPanel(i = 1) {
       const s = room.state;
       const gm = GAMES[s.game];
-      const enough = room.players.length >= gm.min;
+      const able = room.players.filter((p) => room.canPlay(p, gm.id)).length;
+      const enough = able >= gm.min;
       const sets = s.settings[s.game] || {};
       return h('div', { class: 'glass host-panel', style: { '--i': i } },
         h('span', { class: 'eyebrow' }, 'Choisir le jeu'),
@@ -113,15 +114,27 @@ export default {
             onClick: () => { sfx.tick(); room.act('setting', { key: st.key, value: o }); },
           }, `${o}${st.unit || ''}`))))),
         startBtn('start-btn'),
-        !enough ? h('p', { class: 'muted center' }, `Il faut au moins ${gm.min} joueurs pour ${gm.name}.`) : null);
+        !enough ? h('p', { class: 'muted center' }, `Il faut au moins ${gm.min} joueurs pour ${gm.name}.`) : null,
+        calcNote(gm));
+    }
+
+    // Joueurs sur NumWorks : ils ne jouent qu'aux jeux que leur appli connaît
+    function calcNote(gm) {
+      const calcs = room.players.filter((p) => p.platform === 'numworks');
+      if (!calcs.length) return null;
+      const ok = calcs.every((p) => room.canPlay(p, gm.id));
+      return h('p', { class: 'muted small center', 'data-key': 'calc-note' }, ok
+        ? `${calcs.map((p) => p.name).join(', ')} joue${calcs.length > 1 ? 'nt' : ''} sur NumWorks.`
+        : `${gm.name} n'existe pas encore sur NumWorks : ${calcs.map((p) => p.name).join(', ')} regarde${calcs.length > 1 ? 'nt' : ''}.`);
     }
 
     function startBtn(cls) {
       const gm = GAMES[room.state.game];
-      const enough = room.players.length >= gm.min;
+      const able = room.players.filter((p) => room.canPlay(p, gm.id)).length;
+      const enough = able >= gm.min;
       return h('button', { class: `btn primary huge ${cls}`, type: 'button', disabled: !enough, 'data-autofocus': cls === 'start-btn' ? '1' : null,
         onClick: () => { sfx.go(); room.act('start'); } },
-      h('span', null, enough ? `Lancer ${gm.name}` : `Encore ${gm.min - room.players.length} joueur${gm.min - room.players.length > 1 ? 's' : ''}…`));
+      h('span', null, enough ? `Lancer ${gm.name}` : `Encore ${gm.min - able} joueur${gm.min - able > 1 ? 's' : ''}…`));
     }
 
     function waitingCard(i = 1) {

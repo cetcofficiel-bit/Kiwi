@@ -1324,3 +1324,6 @@ body.wolf-night .glass { background: rgba(255, 255, 255, .93); }
   .wf-rules-btn span, .cf-rules-btn span { display: none; }
   .wf-village { left: 8%; width: 60%; bottom: 40px; }
 }
+
+/* Joueur sur calculatrice NumWorks */
+.calc-badge { display: inline-block; font: 700 .68rem var(--font); letter-spacing: .04em; text-transform: uppercase; background: #FFE27A; color: #6B4E00; padding: 1px 6px; border-radius: 6px; margin-top: 2px; }

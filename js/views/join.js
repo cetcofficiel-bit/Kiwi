@@ -37,7 +37,8 @@ export default {
           const code = e.currentTarget.closest('form').querySelector('input').value.trim().toUpperCase();
           if (!/^[A-Z]{4}$/.test(code)) { toast('Tape d\'abord le code du salon', 'warn'); sfx.wrong(); return; }
           sfx.select(); location.hash = `#/tv/${code}`;
-        } }, 'Tu es sur une TV ou un PC ? Afficher ce salon en grand sur cet écran')),
+        } }, 'Tu es sur une TV ou un PC ? Afficher ce salon en grand sur cet écran'),
+        h('a', { class: 'link-btn', href: 'numworks.html' }, 'Jouer avec une calculatrice NumWorks (expérimental)')),
       recent.length ? h('div', { style: { '--i': 3 } },
         h('h2', { class: 'small-title' }, 'Salons récents'),
         h('div', { class: 'row gap-s wrap' }, recent.map((c) => btn(c, () => go(c), { cls: 'ghost code-chip' })))) : null));

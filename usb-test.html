@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr" data-motion="on">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kiwi USB Lab · diagnostic NumWorks</title>
+<meta name="theme-color" content="#DDF6E6">
+<link rel="icon" href="assets/kiwi.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="numworks/numworks.css">
+<script type="module" src="numworks/usb-lab.js"></script>
+</head>
+<body class="nw-page">
+<div id="bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+<main class="nw-main">
+  <header class="nw-hero">
+    <a class="nw-back" href="numworks.html">← Kiwi × NumWorks</a>
+    <h1>Kiwi <span>USB Lab</span></h1>
+    <p>Diagnostic de la liaison USB avec une NumWorks. La première étape ne fait que <b>lire les descripteurs</b> déjà annoncés par la calculatrice : aucune commande n'est envoyée.</p>
+    <p class="nw-warn" id="lab-support" hidden></p>
+  </header>
+
+  <section class="nw-card glass">
+    <h2><span class="nw-step">1</span> Détecter la calculatrice</h2>
+    <p class="muted">Compare les trois situations : calculatrice dans le <b>menu</b>, dans l'appli <b>Python</b>, puis dans l'appli <b>USB Lab</b> (usb-test.nwa, touche OK pour activer l'USB). Débranche et rebranche entre chaque essai.</p>
+    <div class="nw-row">
+      <button class="btn primary" id="lab-pick" type="button">Choisir la NumWorks</button>
+      <label class="nw-status">Situation :
+        <select id="lab-where"><option>Menu</option><option>Python</option><option>Appli NWA</option></select>
+      </label>
+      <button class="btn ghost" id="lab-save" type="button" disabled>Enregistrer le relevé</button>
+    </div>
+    <div id="lab-device"></div>
+  </section>
+
+  <section class="nw-card glass">
+    <h2><span class="nw-step">2</span> Relevés comparés</h2>
+    <div class="lab-grid" id="lab-snaps"><p class="muted">Aucun relevé pour l'instant.</p></div>
+  </section>
+
+  <section class="nw-card glass">
+    <h2><span class="nw-step">3</span> PING / PONG</h2>
+    <p class="muted">Seulement si l'interface « vendeur » de Kiwi est détectée. Le navigateur envoie PING, la calculatrice affiche le compteur et répond PONG.</p>
+    <div class="nw-row">
+      <button class="btn primary" id="lab-open" type="button" disabled>Ouvrir l'interface Kiwi</button>
+      <button class="btn ghost" id="lab-status" type="button" disabled>État côté calculatrice</button>
+      <button class="btn ghost" id="lab-ping" type="button" disabled>PING × 20</button>
+    </div>
+    <p class="lab-pong" id="lab-pong">—</p>
+    <dl class="lab-kv" id="lab-calc"></dl>
+  </section>
+
+  <section class="nw-card glass">
+    <h2>Journal (branchements, transferts)</h2>
+    <pre class="nw-log" id="lab-log"></pre>
+  </section>
+</main>
+</body>
+</html>

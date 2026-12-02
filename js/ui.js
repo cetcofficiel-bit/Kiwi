@@ -36,6 +36,7 @@ export function chip(p, { you = false, host = false, extra = null, size = 44, ke
   return h('div', { class: 'pchip', 'data-key': key || (p ? `p-${p.id}` : null), 'data-pid': p?.id },
     h('span', { class: 'pchip-av' }, avatar(p, size), host ? icon(I.crown, 'crown') : null),
     h('span', { class: 'pchip-name' }, p?.name || '???', you ? h('em', null, ' (toi)') : null),
+    p?.platform === 'numworks' ? h('span', { class: 'calc-badge', title: 'Joue sur une calculatrice NumWorks' }, 'NumWorks') : null,
     extra);
 }
 

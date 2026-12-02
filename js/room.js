@@ -36,7 +36,10 @@ export class Room {
   // Le mode Salon est actif dès qu'un écran est connecté au salon.
   get salon() { return this.screens.length > 0 || this.isScreen; }
   // Premier joueur arrivé : en mode Salon, il peut piloter depuis son téléphone.
-  get vipId() { return this.players[0]?.id || null; }
+  // (une NumWorks reliée par sa passerelle ne pilote pas : elle n'a pas les menus)
+  get vipId() { return (this.players.find((p) => p.canHost !== false) || this.players[0])?.id || null; }
+  // Un joueur NumWorks ne participe qu'aux jeux que son appli sait afficher.
+  canPlay(p, game = this.state?.game) { return !p || !Array.isArray(p.supports) || p.supports.includes(game); }
   canLead(id = this.me.id) { return id === this.hostId || (this.salon && id === this.vipId); }
   byId(id) { return this.players.find((p) => p.id === id) || this.state?.known?.[id] || null; }
   remaining(hostTs) { return hostTs + this.offset - Date.now(); }
@@ -83,7 +86,12 @@ export class Room {
   }
 
   _meta() {
-    return { id: this.me.id, name: this.me.name, color: this.me.color, face: this.me.face, joinedAt: this.joinedAt, away: !!this.away, role: this.me.role || 'player' };
+    const m = { id: this.me.id, name: this.me.name, color: this.me.color, face: this.me.face, joinedAt: this.joinedAt, away: !!this.away, role: this.me.role || 'player' };
+    // champs optionnels : joueur NumWorks (via passerelle USB)
+    if (this.me.platform) m.platform = this.me.platform;
+    if (this.me.canHost === false) m.canHost = false;
+    if (Array.isArray(this.me.supports)) m.supports = this.me.supports;
+    return m;
   }
 
   _busy() { return this.state?.phase === 'game' || this.state?.phase === 'intro'; }
@@ -106,7 +114,11 @@ export class Room {
   _elect() {
     const prev = this.hostId;
     const active = (p) => !(p.id === this.me.id ? this.away : p.away);
-    const cands = [...this.screens, ...this.players]; // un écran TV est l'hôte idéal (toujours allumé)
+    // un écran TV est l'hôte idéal (toujours allumé) ; une passerelle NumWorks n'héberge jamais,
+    // sauf s'il n'y a personne d'autre (elle sait quand même faire tourner la logique)
+    const all = [...this.screens, ...this.players];
+    const able = all.filter((p) => p.canHost !== false);
+    const cands = able.length ? able : all;
     const cur = this.state?.host;
     const curP = cur && cands.find((p) => p.id === cur);
     const screenFree = this.screens.find(active);
@@ -133,7 +145,10 @@ export class Room {
     const list = Object.values(raw).map((metas) => metas[0]).filter(Boolean);
     list.sort((a, b) => a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1));
     const prevIds = this.players.map((p) => p.id);
-    const all = list.map(({ id, name, color, face, joinedAt, away, role }) => ({ id, name, color, face, joinedAt, away: !!away, role: role || 'player' }));
+    const all = list.map(({ id, name, color, face, joinedAt, away, role, platform, canHost, supports }) => ({
+      id, name, color, face, joinedAt, away: !!away, role: role || 'player',
+      ...(platform ? { platform } : {}), ...(canHost === false ? { canHost: false } : {}), ...(Array.isArray(supports) ? { supports } : {}),
+    }));
     this.players = all.filter((p) => p.role !== 'screen');
     this.screens = all.filter((p) => p.role === 'screen');
     // délai de grâce : un joueur qui perd la connexion quelques secondes reste dans la partie
@@ -145,7 +160,7 @@ export class Room {
     if (this.isHost && this.state) {
       // mémorise les joueurs (pour afficher ceux qui sont partis)
       this.state.known = this.state.known || {};
-      for (const p of this.players) this.state.known[p.id] = { id: p.id, name: p.name, color: p.color, face: p.face };
+      for (const p of this.players) this.state.known[p.id] = { id: p.id, name: p.name, color: p.color, face: p.face, ...(p.platform ? { platform: p.platform } : {}) };
       const g = GAMES[this.state.game];
       if (this.state.phase === 'game' && g?.playersChanged) g.playersChanged(this._ctx());
       this._commit();
@@ -156,7 +171,7 @@ export class Room {
   activeIds() {
     const now = Date.now();
     const grace = Object.entries(this.leftAt || {}).filter(([, t]) => now - t < 8000).map(([id]) => id);
-    return [...this.players.map((p) => p.id), ...grace];
+    return [...this.players.filter((p) => this.canPlay(p)).map((p) => p.id), ...grace];
   }
 
   get full() {
@@ -260,9 +275,9 @@ export class Room {
   _start() {
     const s = this.state;
     const game = GAMES[s.game];
-    if (this.players.length < game.min) return;
+    if (this.players.filter((p) => this.canPlay(p, s.game)).length < game.min) return;
     s.scores = {};
-    for (const p of this.players) s.scores[p.id] = 0;
+    for (const p of this.players) if (this.canPlay(p, s.game)) s.scores[p.id] = 0;
     s.matchId = newId();
     s.results = null;
     s.g = null;

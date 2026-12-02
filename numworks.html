@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr" data-motion="on">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kiwi · NumWorks</title>
+<meta name="theme-color" content="#DDF6E6">
+<link rel="icon" href="assets/kiwi.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="numworks/numworks.css">
+<script type="module" src="numworks/page.js"></script>
+</head>
+<body class="nw-page">
+<div id="bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+<main class="nw-main">
+  <header class="nw-hero">
+    <a class="nw-back" href="./">← Kiwi</a>
+    <h1>Kiwi <span>×</span> NumWorks</h1>
+    <p>Ta calculatrice rejoint un salon Kiwi comme un vrai joueur. Cet appareil sert juste de relais vers Internet : l'écran et les touches restent sur la NumWorks.</p>
+    <p class="nw-warn" id="nw-support" hidden></p>
+    <p class="nw-exp"><b>Expérimental.</b> La liaison USB repose sur une méthode non documentée par NumWorks. Si ça ne marche pas, le <a href="usb-test.html">diagnostic USB</a> aide à comprendre pourquoi.</p>
+  </header>
+
+  <section class="nw-card glass" aria-labelledby="t1">
+    <h2 id="t1"><span class="nw-step">1</span> Calculatrice</h2>
+    <ol class="nw-howto">
+      <li>Installe l'appli <b>Kiwi</b> sur ta NumWorks : télécharge <a href="numworks/dist/n0120/kiwi.nwa" download>kiwi.nwa (N0120)</a> ou <a href="numworks/dist/n0110/kiwi.nwa" download>(N0110/N0115)</a>, puis ajoute-la sur <a href="https://my.numworks.com/apps" target="_blank" rel="noopener">my.numworks.com/apps</a>.</li>
+      <li>Lance l'appli Kiwi sur la calculatrice <b>avant</b> de brancher le câble.</li>
+      <li>Branche la calculatrice à cet appareil, puis touche le bouton ci-dessous.</li>
+    </ol>
+    <div class="nw-row">
+      <button class="btn primary big" id="nw-connect" type="button">Connecter la NumWorks</button>
+      <span class="nw-status" id="nw-usb">Pas de calculatrice</span>
+    </div>
+  </section>
+
+  <section class="nw-card glass" aria-labelledby="t2">
+    <h2 id="t2"><span class="nw-step">2</span> Salon</h2>
+    <form class="nw-join" id="nw-join">
+      <label>Pseudo <input id="nw-name" maxlength="16" autocomplete="off" required></label>
+      <label>Code du salon <input id="nw-code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD" required></label>
+      <button class="btn primary" type="submit">Rejoindre</button>
+      <button class="btn ghost" type="button" id="nw-leave" hidden>Quitter</button>
+    </form>
+    <p class="muted small">Tu peux aussi taper le code directement sur la calculatrice (touche EXE).</p>
+    <p class="nw-status" id="nw-room">Pas de salon</p>
+  </section>
+
+  <section class="nw-card glass" aria-labelledby="t3">
+    <h2 id="t3"><span class="nw-step">3</span> En direct</h2>
+    <div class="nw-live">
+      <dl class="nw-stats" id="nw-stats"></dl>
+      <div class="nw-board" id="nw-board" aria-label="Plateau vu par la calculatrice"></div>
+    </div>
+  </section>
+
+  <section class="nw-card glass" aria-labelledby="t4">
+    <h2 id="t4">Journal</h2>
+    <pre class="nw-log" id="nw-log" aria-live="polite"></pre>
+  </section>
+</main>
+</body>
+</html>
