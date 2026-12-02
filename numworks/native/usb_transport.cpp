@@ -80,12 +80,26 @@ static const uint8_t kConfigDescriptor[18] = {
     9, 4, 0, 0, 0, 0xFF, 0x4B, 0x01, 4,
 };
 
-// BOS : capacité WebUSB (sans page d'accueil)
-static const uint8_t kBosDescriptor[29] = {
-    5, 15, 29, 0, 1,
+// BOS : capacité WebUSB (sans page d'accueil) + capacité « Microsoft OS 2.0 »
+// (Windows 8.1 et plus : installe WinUSB tout seul, sans pilote ni Zadig)
+constexpr uint8_t kMsOs20Length = 30;  // en-tête (10) + identifiant compatible WINUSB (20)
+static const uint8_t kBosDescriptor[57] = {
+    5, 15, 57, 0, 2,
+    // WebUSB
     24, 0x10, 0x05, 0x00,
     0x38, 0xB6, 0x08, 0x34, 0xA9, 0x09, 0xA0, 0x47, 0x8B, 0xFD, 0xA0, 0x76, 0x88, 0x15, 0xB6, 0x65,
     0x00, 0x01, kWebUsbVendorCode, 0,
+    // Microsoft OS 2.0 {D8DD60DF-4589-4CC7-9CD2-659D9E648A9F}
+    28, 0x10, 0x05, 0x00,
+    0xDF, 0x60, 0xDD, 0xD8, 0x89, 0x45, 0xC7, 0x4C, 0x9C, 0xD2, 0x65, 0x9D, 0x9E, 0x64, 0x8A, 0x9F,
+    0x00, 0x00, 0x03, 0x06,  // Windows 8.1 (0x06030000)
+    kMsOs20Length, 0x00, kMsVendorCode, 0,
+};
+
+// Jeu de descripteurs Microsoft OS 2.0 (requête vendeur, wIndex = 7)
+static const uint8_t kMsOs20Set[kMsOs20Length] = {
+    0x0A, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0x06, kMsOs20Length, 0x00,  // en-tête
+    0x14, 0x00, 0x03, 0x00, 'W', 'I', 'N', 'U', 'S', 'B', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,  // WINUSB
 };
 
 // Descripteur « Microsoft OS » 1.0 : Windows associe le pilote WinUSB sans installation
@@ -299,6 +313,7 @@ static bool processSetupIn(uint16_t max, uint16_t* length) {
   }
   if (type == 2) {
     if (r.bRequest == kMsVendorCode && r.wIndex == 0x0004) { *length = copyDescriptor(kMsCompatId, sizeof(kMsCompatId), max); return true; }
+    if (r.bRequest == kMsVendorCode && r.wIndex == 0x0007) { *length = copyDescriptor(kMsOs20Set, sizeof(kMsOs20Set), max); return true; }
     if (r.bRequest == kReqRead) {
       uint16_t n = tx.pop(s.buffer, max);
       if (!n) s.stats.readsEmpty++;

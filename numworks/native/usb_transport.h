@@ -19,7 +19,9 @@ constexpr uint8_t kReqRead = 0x4C;    // calculatrice -> hôte
 constexpr uint8_t kReqStatus = 0x4D;  // diagnostic
 constexpr uint16_t kVendorId = 0x0483;
 constexpr uint16_t kProductId = 0xA291;
-constexpr uint16_t kBcdDevice = 0x4B01;  // distingue l'appli Kiwi du mode DFU d'Epsilon (0x0120)
+// distingue l'appli Kiwi du mode DFU d'Epsilon (0x0120) ; à changer si les descripteurs
+// Microsoft changent (Windows garde en cache leur absence pour chaque version)
+constexpr uint16_t kBcdDevice = 0x4B02;
 
 struct Stats {
   uint32_t polls, setups, resets, stalls, bytesIn, bytesOut, readsEmpty, overflow;

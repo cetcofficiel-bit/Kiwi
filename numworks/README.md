@@ -106,7 +106,7 @@ Les entiers sont petit-boutistes (little-endian). Les chaînes sont en UTF-8, pr
 
 **Transport USB** (`native/usb_transport.cpp`, `webusb.js`) :
 
-- **Identité :** VID 0x0483, PID 0xA291, bcdDevice **0x4B01**, qui distingue l'appli Kiwi du mode DFU d'Epsilon (0x0120).
+- **Identité :** VID 0x0483, PID 0xA291, bcdDevice **0x4B02**, qui distingue l'appli Kiwi du mode DFU d'Epsilon (0x0120).
 - **Interface :** une seule, de classe 0xFF, sous-classe 0x4B, sans autre endpoint que l'endpoint 0.
 - **Requêtes vendeur :**
   - `0x4B` : hôte → calculatrice, ≤ 512 octets ;
@@ -163,7 +163,7 @@ Le simulateur ne remplace pas l'essai sur la vraie calculatrice.
 2. Lance **USB Lab** sur la calculatrice, **sans câble**. La première partie de l'écran ne touche pas au contrôleur USB : `millis` doit avancer, et l'ID des touches pressées doit s'afficher.
 3. Branche le câble à l'ordinateur. La ligne `cable USB (svc 52)` doit passer à 1. Si elle reste à 0, le noyau refuse cet appel système aux applis externes.
 4. Appuie sur **OK** pour activer l'USB expérimental, puis ouvre `usb-test.html` et clique sur « Choisir la NumWorks ».
-   - **Attendu :** produit « Kiwi Link », version 0x4B01, une interface de classe vendeur.
+   - **Attendu :** produit « Kiwi Link », version 0x4B02, une interface de classe vendeur.
    - **Si la calculatrice redémarre :** le noyau interdit l'accès au contrôleur USB aux applis externes.
 5. « Ouvrir l'interface Kiwi », puis « PING × 20 ». Les PING reçus s'affichent sur la calculatrice et la page indique la latence.
 6. Si le PING/PONG marche, installe `dist/n0120/kiwi.nwa`. Lance-le, branche le câble, ouvre `numworks.html`, connecte la calculatrice, rejoins un salon et joue au 4 à la suite.
