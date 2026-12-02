@@ -137,7 +137,7 @@ Les entiers sont petit-boutistes (little-endian). Les chaînes sont en UTF-8, pr
 
 ```sh
 cd numworks/native
-make                 # N0120 : build/n0120/kiwi.nwa et usb-test.nwa (clang + lld)
+make                 # N0120 : build/n0120/kiwi.nwa, usb-test.nwa et hello.nwa (clang)
 make dist            # les deux modèles, copiés dans numworks/dist/
 make MODEL=n0110     # pour N0110 / N0115
 make TOOLCHAIN=gcc   # avec arm-none-eabi-gcc
@@ -158,6 +158,7 @@ Le simulateur ne remplace pas l'essai sur la vraie calculatrice.
 
 ## 6. Tester sur la vraie N0120
 
+0. Installe d'abord `dist/n0120/hello.nwa` (écran vert « installation OK ») : si même celle-ci ne s'installe pas, le problème vient du format du fichier et pas de l'USB. Dans ce cas, ouvre la console du navigateur (F12) sur la page d'installation et note le message d'erreur.
 1. Installe `dist/n0120/usb-test.nwa` sur [my.numworks.com/apps](https://my.numworks.com/apps) (Chrome ou Edge).
 2. Lance **USB Lab** sur la calculatrice, **sans câble**. La première partie de l'écran ne touche pas au contrôleur USB : `millis` doit avancer, et l'ID des touches pressées doit s'afficher.
 3. Branche le câble à l'ordinateur. La ligne `cable USB (svc 52)` doit passer à 1. Si elle reste à 0, le noyau refuse cet appel système aux applis externes.
