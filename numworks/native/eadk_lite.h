@@ -1,6 +1,7 @@
 // Sous-ensemble de l'API EADK (applications externes NumWorks) utilisé par Kiwi.
 // Mêmes numéros d'appels système et même ABI que eadk.h officiel (Epsilon,
-// EXTERNAL_APPS_API_LEVEL = 0) ; les enveloppes sont écrites dans eadk_glue.cpp.
+// EXTERNAL_APPS_API_LEVEL = 0). Ces fonctions sont fournies par l'eadk.o du site de
+// NumWorks à l'installation ; seule kiwi_svc_usb_is_plugged est écrite dans eadk_glue.cpp.
 #pragma once
 #include <stddef.h>
 #include <stdint.h>

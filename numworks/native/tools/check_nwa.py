@@ -113,10 +113,16 @@ def check(path):
         if (s['name'].startswith('.data') or s['name'].startswith('.init_array')) and s['size']:
             problems.append('section %s non vide (%d octets) : pas de variables globales initialisées' % (s['name'], s['size']))
     syms = symbols(data, secs)
+    # comme les applis qui s'installent : pas de _start ni de fonctions eadk_* définies ici
+    clash = sorted(n for n, d in syms.items() if d and (n == '_start' or (n.startswith('eadk_') and n not in ('eadk_app_name', 'eadk_app_icon', 'eadk_api_level'))))
+    if clash:
+        problems.append('symboles déjà fournis par eadk.o à l\'installation : ' + ', '.join(clash))
     if not syms.get('main'):
         problems.append('symbole main absent (il doit être extern "C")')
+    # fournis à l'installation par l'eadk.o et le script d'édition de liens du site de NumWorks
     allowed = {'_userland_trampoline_address', '_data_section_start_flash', '_data_section_start_ram', '_data_section_end_ram',
-               '_bss_section_start_ram', '_bss_section_end_ram'}
+               '_bss_section_start_ram', '_bss_section_end_ram', 'eadk_external_data', 'eadk_external_data_size'}
+    allowed |= {n for n in syms if n.startswith('eadk_') or n.startswith('_eadk_')}
     undefined = sorted(n for n, d in syms.items() if not d and n not in allowed)
     if undefined:
         problems.append('symboles non définis : ' + ', '.join(undefined))

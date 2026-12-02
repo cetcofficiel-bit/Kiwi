@@ -7,25 +7,11 @@
 #define KIWI_SVC(name, ret, args, num) \
   extern "C" __attribute__((naked, noinline, used)) ret name args { asm volatile("svc " #num "\n\tbx lr"); }
 
-KIWI_SVC(eadk_backlight_brightness, uint8_t, (), 1)
-KIWI_SVC(eadk_display_push_rect, void, (eadk_rect_t, const eadk_color_t*), 19)
-KIWI_SVC(eadk_display_push_rect_uniform, void, (eadk_rect_t, eadk_color_t), 20)
-KIWI_SVC(eadk_display_wait_for_vblank, bool, (), 21)
-KIWI_SVC(eadk_event_get, eadk_event_t, (int32_t*), 23)
-KIWI_SVC(eadk_random, uint32_t, (), 45)
-KIWI_SVC(eadk_timing_millis, uint64_t, (), 48)
-KIWI_SVC(eadk_timing_msleep, void, (uint32_t), 49)
+// Les fonctions eadk_* (affichage, événements, temps…) ne sont PAS définies ici : comme
+// dans les applis .nwa qui s'installent sur my.numworks.com, elles restent « non
+// définies » et c'est l'eadk.o ajouté par le site à l'installation qui les fournit.
+// Seul l'appel système « câble branché » (52), absent de l'EADK, est écrit ici.
 KIWI_SVC(kiwi_svc_usb_is_plugged, bool, (), 52)
-
-// Le dessin de texte passe par un « trampoline » d'Epsilon dont l'adresse est fixée
-// à l'installation de l'appli (symbole fourni par le script d'édition de liens).
-extern "C" char _userland_trampoline_address;
-
-extern "C" void eadk_display_draw_string(const char* text, eadk_point_t point, bool large_font, eadk_color_t text_color, eadk_color_t background_color) {
-  typedef void (*Trampoline)(const char*, eadk_point_t, bool, eadk_color_t, eadk_color_t);
-  Trampoline* t = reinterpret_cast<Trampoline*>(&_userland_trampoline_address);
-  (*t)(text, point, large_font, text_color, background_color);
-}
 
 // ---- Fonctions mémoire minimales (le compilateur peut les appeler) ----
 extern "C" {
@@ -71,28 +57,7 @@ __attribute__((used)) void __cxa_pure_virtual() { for (;;) {} }
 }
 
 // ---- Démarrage ----
-extern "C" {
-extern char _data_section_start_flash;
-extern char _data_section_start_ram;
-extern char _data_section_end_ram;
-extern char _bss_section_start_ram;
-extern char _bss_section_end_ram;
-}
-
-extern "C" int main(int, char**);
-
-// Remarque : à l'installation, le site de NumWorks lie l'appli avec son propre eadk.o
-// (option --allow-multiple-definition, eadk.o en premier). Son _start et ses enveloppes
-// d'appels système remplacent alors celles-ci, avec le même comportement : _start
-// initialise la mémoire puis appelle main(). Celles d'ici servent aux autres outils.
-extern "C" __attribute__((used)) void _start() {
-  // copie de .data depuis la flash, mise à zéro de .bss (comme platform.c d'EADK)
-  char* d = &_data_section_start_ram;
-  const char* s = &_data_section_start_flash;
-  while (d < &_data_section_end_ram) *d++ = *s++;
-  for (char* b = &_bss_section_start_ram; b < &_bss_section_end_ram; b++) *b = 0;
-  main(0, nullptr);
-}
+// Pas de _start ici : celui de l'eadk.o du site initialise la mémoire puis appelle main().
 
 // Informations lues par Epsilon (voir eadk/src/linker.ld)
 extern "C" {

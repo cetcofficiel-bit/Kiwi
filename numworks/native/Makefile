@@ -19,7 +19,7 @@ BUILD := build/$(MODEL)
 ARCH := -mthumb -mcpu=cortex-m7 -mfloat-abi=hard -mfpu=fpv5-sp-d16
 COMMON := $(ARCH) -Os -ffreestanding -fno-common \
   -fno-exceptions -fno-unwind-tables -fno-asynchronous-unwind-tables -Wall -Wextra -Wno-unused-parameter
-CXXFLAGS := $(COMMON) -std=c++17 -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit
+CXXFLAGS := $(COMMON) -std=c++17 -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fshort-enums
 ifeq ($(MODEL),n0110)
 CXXFLAGS += -DKIWI_MODEL_N0110
 endif
@@ -70,10 +70,12 @@ $(BUILD)/%.o: $(BUILD)/%_all.cpp *.h
 # l'appli d'exemple Rust de NumWorks (rust-lld --relocatable), connue pour s'installer
 $(BUILD)/%.nwa: $(BUILD)/%.clean.o
 	$(LD) -r $< -o $@
+	python3 tools/set_eflags.py $@
 $(BUILD)/%.clean.o: $(BUILD)/%.o
 	$(OBJCOPY) $(STRIP_SECTIONS) $< $@
 $(BUILD)/usb-test.nwa: $(BUILD)/usbtest.clean.o
 	$(LD) -r $< -o $@
+	python3 tools/set_eflags.py $@
 
 check: all
 	python3 tools/check_nwa.py $(BUILD)/kiwi.nwa $(BUILD)/usb-test.nwa $(BUILD)/hello.nwa
