@@ -22,7 +22,7 @@ export default {
     const fresh = ids.filter((id) => !last.includes(id));
     const duo = [...fresh, ...ids.filter((id) => last.includes(id))].slice(0, 2);
     ctx.s.c4last = duo;
-    return newBoard({ p: duo, wins: { [duo[0]]: 0, [duo[1]]: 0 }, need: ctx.settings.bo || 2, starter: 0, game: 0 }, ctx.now);
+    return newBoard({ p: duo, participants: duo, wins: { [duo[0]]: 0, [duo[1]]: 0 }, need: ctx.settings.bo || 2, starter: 0, game: 0 }, ctx.now);
   },
 
   action(ctx, from, type, data) {
@@ -98,6 +98,16 @@ export default {
               val ? h('span', { class: 'tok', 'data-key': `t-${idx}-${val}`, style: { background: TOKENS[val - 1], '--fall': `${(r + 1) * -100}%` } }) : null);
           })))),
         side(1)));
+  },
+
+  splash(v) {
+    const g = v.g;
+    if (g.phase === 'play' && g.game > 0) return { key: `game-${g.game}`, title: `Manche ${g.game + 1}`, sub: 'Nouveau plateau !' };
+    if (g.phase === 'over') {
+      const name = g.winner != null ? (v.byId(g.p[g.winner])?.name || '???') : null;
+      return { key: `over-${g.game}`, title: name ? `${name} gagne la manche !` : 'Match nul !', color: name ? TOKENS[g.winner] : '#1E3A2F' };
+    }
+    return null;
   },
 
   after(v) {

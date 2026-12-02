@@ -64,3 +64,6 @@ export const content = {
   pair: async () => { const p = pickFresh('pairs', await load('word_pairs'), 1)[0]; return Math.random() < 0.5 ? p : { civil: p.undercover, undercover: p.civil }; },
   words: async (n) => pickFresh('words', await load('draw_words'), n).map((w) => w.word),
 };
+
+// Précharge tout le contenu (pendant le compte à rebours).
+export function warmContent() { ['quiz_questions', 'word_pairs', 'draw_words'].forEach((t) => load(t)); }

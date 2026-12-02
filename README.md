@@ -20,6 +20,8 @@ Site de jeux multijoueurs dans le navigateur (PC et mobile), sans compte ni inst
 - Le premier joueur arrivé est l'**hôte** : son navigateur fait tourner la logique et diffuse l'état. S'il part, le suivant reprend automatiquement.
 - **Supabase Postgres** pour le contenu (questions, paires de mots, mots à dessiner), en lecture seule (RLS).
 - Si l'hôte met son téléphone en veille ou change d'appli pendant une partie, il passe la main au joueur suivant (l'hôte est noté dans l'état partagé).
+- **Ambiance** : compte à rebours 3-2-1 au lancement de chaque partie (le contenu se charge pendant ce temps), bandeaux animés entre les phases (`splash()` dans chaque jeu).
+- **Championnat de la soirée** : chaque partie rapporte 10 / 7 / 5 / 3 points aux 4 premiers et 1 point aux autres participants ; classement cumulé dans le salon, remise à zéro par l'hôte.
 - Navigation façon console : flèches / manette, `Entrée`/`A` valider, `Échap`/`B` retour.
 - **Appli installable** (PWA) : `manifest.webmanifest` + `sw.js`. Après une modification des fichiers du site, augmenter `VERSION` dans `sw.js` (et ajouter les nouveaux fichiers à la liste `SHELL`).
 - Contenu : 330 questions, 85 paires Undercover, 126 mots à dessiner. Chaque appareil retient ce qu'il a déjà joué pour éviter les répétitions ; l'ordre des réponses du quiz est mélangé à chaque partie.

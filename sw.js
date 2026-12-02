@@ -1,7 +1,7 @@
 // Service worker de Kiwi : l'appli s'installe sur l'écran d'accueil et se
 // charge vite. Le code du site est toujours pris en ligne en priorité
 // (pour que tout le monde ait la même version), le cache sert de secours.
-const VERSION = 'kiwi-2';
+const VERSION = 'kiwi-3';
 const SHELL = [
   './',
   'index.html',

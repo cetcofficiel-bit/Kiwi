@@ -8,6 +8,7 @@ import { sb } from './supa.js';
 import { GAMES, GAME_LIST } from './games/index.js';
 import { MAX_PLAYERS } from './config.js';
 import { newId } from './store.js';
+import { warmContent } from './content.js';
 
 export class Room {
   constructor(code, me) {
@@ -75,7 +76,7 @@ export class Room {
     return { id: this.me.id, name: this.me.name, color: this.me.color, face: this.me.face, joinedAt: this.joinedAt, away: !!this.away };
   }
 
-  _busy() { return this.state?.phase === 'game' || this.state?.phase === 'starting'; }
+  _busy() { return this.state?.phase === 'game' || this.state?.phase === 'intro'; }
 
   _setAway(v) {
     if (!!this.away === v) return;
@@ -153,7 +154,7 @@ export class Room {
     for (const g of GAME_LIST) settings[g.id] = Object.fromEntries((g.settings || []).map((s) => [s.key, s.def]));
     this.state = {
       createdAt: Date.now(), v: 1, phase: 'lobby', game: this.preferredGame,
-      settings, scores: {}, g: null, results: null, matchId: null, known: {}, host: this.me.id,
+      settings, scores: {}, g: null, results: null, matchId: null, known: {}, host: this.me.id, champ: { table: {}, games: [] },
     };
     for (const p of this.players) this.state.known[p.id] = { id: p.id, name: p.name, color: p.color, face: p.face };
     this._commit();
@@ -211,9 +212,10 @@ export class Room {
     const s = this.state;
     if (!s) return;
     const fromHost = from === this.hostId;
+    const playing = s.phase === 'game' || s.phase === 'intro';
     switch (type) {
       case 'pickGame':
-        if (fromHost && s.phase !== 'game' && GAMES[data]) { s.game = data; s.phase = 'lobby'; s.results = null; this._commit(); }
+        if (fromHost && !playing && GAMES[data]) { s.game = data; s.phase = 'lobby'; s.results = null; this._commit(); }
         return;
       case 'setting':
         if (fromHost && s.settings[s.game] && data && data.key in s.settings[s.game]) { s.settings[s.game][data.key] = data.value; this._commit(); }
@@ -221,8 +223,11 @@ export class Room {
       case 'toLobby':
         if (fromHost) { s.phase = 'lobby'; s.g = null; s.results = null; this._commit(); }
         return;
+      case 'resetChamp':
+        if (fromHost && !playing) { s.champ = { table: {}, games: [] }; this._commit(); }
+        return;
       case 'start':
-        if (fromHost && s.phase !== 'game' && s.phase !== 'starting') await this._start();
+        if (fromHost && !playing) this._start();
         return;
       default: {
         if (s.phase !== 'game') return;
@@ -233,40 +238,83 @@ export class Room {
     }
   }
 
-  async _start() {
+  // Lancement : compte à rebours de 3 secondes (phase "intro"), pendant lequel
+  // le contenu du jeu se charge. Le jeu démarre vraiment à la fin du décompte.
+  _start() {
     const s = this.state;
     const game = GAMES[s.game];
     if (this.players.length < game.min) return;
-    s.phase = 'starting';
+    s.scores = {};
+    for (const p of this.players) s.scores[p.id] = 0;
+    s.matchId = newId();
+    s.results = null;
+    s.g = null;
+    s.phase = 'intro';
+    s.introUntil = Date.now() + INTRO_MS;
+    warmContent();
     this._commit();
+  }
+
+  async _begin() {
+    const s = this.state;
+    if (this._beginning) return;
+    this._beginning = true;
+    const matchId = s.matchId;
     try {
-      s.scores = {};
-      for (const p of this.players) s.scores[p.id] = 0;
-      s.g = await game.start(this._ctx());
-      s.matchId = newId();
-      s.results = null;
-      s.phase = 'game';
+      const g = await GAMES[s.game].start(this._ctx());
+      if (this.state === s && s.matchId === matchId && s.phase === 'intro') { s.g = g; s.phase = 'game'; }
     } catch (e) {
       console.error(e);
       s.phase = 'lobby';
     }
+    this._beginning = false;
     this._commit();
   }
 
   _finish() {
     const s = this.state;
-    const ranking = Object.entries(s.scores).map(([id, score]) => ({ id, score })).sort((a, b) => b.score - a.score);
-    s.results = { ranking, winners: s.g?.winners || null, title: s.g?.endTitle || null };
+    // seuls ceux qui ont vraiment joué sont classés (au 4 à la suite, les spectateurs ne marquent pas)
+    const only = s.g?.participants;
+    const ranking = Object.entries(s.scores).filter(([id]) => !only || only.includes(id))
+      .map(([id, score]) => ({ id, score })).sort((a, b) => b.score - a.score);
+    const winners = s.g?.winners || null;
+    s.results = { ranking, winners, title: s.g?.endTitle || null, champGain: champion(s, ranking, winners) };
     s.phase = 'results';
   }
 
   _tick() {
     // pas encore reçu l'état du salon : on redemande régulièrement
     if (!this.state && this.ch && this.status === 'online' && !this.isHost && Date.now() - (this._lastHello || 0) > 3000) this._hello();
-    if (!this.isHost || this.state?.phase !== 'game') return;
+    if (!this.isHost || !this.state) return;
+    if (this.state.phase === 'intro') { if (Date.now() >= this.state.introUntil) this._begin(); return; }
+    if (this.state.phase !== 'game') return;
     const g = GAMES[this.state.game];
     if (g.tick && g.tick(this._ctx())) this._commit();
   }
+}
+
+export const INTRO_MS = 3600;
+export const CHAMP_POINTS = [10, 7, 5, 3];
+
+// Championnat de la soirée : chaque partie rapporte des points selon la place
+// (10 / 7 / 5 / 3, puis 1 point pour avoir participé). Les ex aequo partagent la place.
+function champion(s, ranking, winners) {
+  const champ = (s.champ = s.champ || { table: {}, games: [] });
+  const isWin = (id) => (winners ? winners.includes(id) : false);
+  const order = [...ranking].sort((a, b) => (isWin(b.id) - isWin(a.id)) || b.score - a.score);
+  const gain = {};
+  let place = 0;
+  order.forEach((r, i) => {
+    const prev = order[i - 1];
+    if (i > 0 && !(isWin(r.id) === isWin(prev.id) && r.score === prev.score)) place = i;
+    const pts = place < CHAMP_POINTS.length ? CHAMP_POINTS[place] : 1;
+    gain[r.id] = pts;
+    const t = (champ.table[r.id] = champ.table[r.id] || { pts: 0, wins: 0, played: 0 });
+    t.pts += pts; t.played += 1; if (place === 0) t.wins += 1;
+  });
+  champ.games.push({ game: s.game, top: order.filter((r) => gain[r.id] === CHAMP_POINTS[0]).map((r) => r.id) });
+  if (champ.games.length > 30) champ.games.shift();
+  return gain;
 }
 
 export function makeCode() {

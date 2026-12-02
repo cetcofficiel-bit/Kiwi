@@ -28,11 +28,13 @@ export default {
 
   async start(ctx) {
     const qs = await content.quiz(ctx.settings.count || 10);
-    return {
-      n: qs.length, i: 0, phase: 'intro', until: ctx.now + INTRO, time: (ctx.settings.time || 15) * 1000,
+    const g = {
+      n: qs.length, i: 0, phase: 'q', time: (ctx.settings.time || 15) * 1000,
       secret: pack(qs.map((q) => q.correct)), q: strip(qs[0]), all: qs.map(strip), answers: {}, gained: {}, correct: null,
       players: ctx.ids,
     };
+    ask(g, ctx.now);
+    return g;
   },
 
   action(ctx, from, type, data) {
@@ -109,6 +111,12 @@ export default {
           : h('div', { class: 'who-answered' },
             h('span', { class: 'muted' }, mine ? 'Réponse envoyée ! On attend les autres…' : 'Touche une réponse'),
             h('div', { class: 'row gap-s' }, v.players.map((p) => h('span', { class: `mini ${answered.includes(p.id) ? 'done' : ''}`, 'data-key': `m-${p.id}`, title: p.name }, avatar(p, 34), answered.includes(p.id) ? icon(I.check, 'mini-check') : null))))));
+  },
+
+  splash(v) {
+    const g = v.g;
+    if (g.phase !== 'q' || g.i === 0) return null;
+    return { key: `q-${g.i}`, title: g.i === g.n - 1 ? 'Dernière question !' : `Question ${g.i + 1}`, sub: g.q.category };
   },
 
   after(v, root) {

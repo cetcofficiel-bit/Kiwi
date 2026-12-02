@@ -182,6 +182,13 @@ export default {
       h('p', { class: 'muted' }, `${Object.keys(g.votes).length} / ${g.alive.length} ont voté`));
   },
 
+  splash(v) {
+    const g = v.g;
+    if (g.phase === 'clue') return { key: `clue-${g.round}`, title: `Manche ${g.round}`, sub: 'Chacun donne un indice, à tour de rôle' };
+    if (g.phase === 'vote') return { key: `vote-${g.round}`, title: 'Place au vote !', sub: "Qui est l'undercover ?", color: '#F0466A' };
+    return null;
+  },
+
   after(v) {
     const g = v.g;
     const key = `${g.phase}-${g.round}-${g.turn}`;

@@ -1,10 +1,10 @@
 import { h, icon, render } from '../dom.js';
 import { store } from '../store.js';
-import { Room } from '../room.js';
+import { Room, INTRO_MS, CHAMP_POINTS } from '../room.js';
 import { GAMES, GAME_LIST } from '../games/index.js';
 import { avatar } from '../avatar.js';
 import { sfx, buzz } from '../sfx.js';
-import { toast, bubbleAt, confetti } from '../fx.js';
+import { toast, bubbleAt, confetti, splash } from '../fx.js';
 import { btn, chip, I, confirmBox } from '../ui.js';
 import { autofocus } from '../nav.js';
 import { KIWI_SVG } from './home.js';
@@ -22,6 +22,10 @@ export default {
     let raf = 0;
     let lastMatch = null;
     let lastPhase = null;
+    let lastSplash = null;
+    let primed = false;
+    let lastIntro = null;
+    let timers = [];
 
     const v = {
       room, me,
@@ -80,7 +84,8 @@ export default {
             h('div', { class: 'player-grid' },
               room.players.map((p) => chip(p, { you: p.id === me.id, host: p.id === room.hostId, size: 56 })),
               Array.from({ length: Math.max(0, gm.min - room.players.length) }, (_, i) => h('div', { class: 'pchip empty', 'data-key': `empty-${i}` }, h('span', { class: 'empty-av' }, '+'), h('span', { class: 'pchip-name muted' }, 'En attente…')))),
-            h('div', { class: 'emotes wide' }, EMOTES.map((e) => h('button', { class: 'emote', type: 'button', onClick: () => { room.fx({ t: 'emote', e }, true); buzz(10); } }, e))))),
+            h('div', { class: 'emotes wide' }, EMOTES.map((e) => h('button', { class: 'emote', type: 'button', onClick: () => { room.fx({ t: 'emote', e }, true); buzz(10); } }, e)))),
+          champCard(null, 2)),
         h('div', { class: 'lobby-right stagger' },
           h('div', { class: 'game-banner', style: { '--c': gm.color, '--i': 0 }, 'data-key': `gb-${gm.id}` },
             h('span', { class: 'banner-art', 'aria-hidden': 'true', html: gm.icon }),
@@ -98,14 +103,54 @@ export default {
                   class: sets[st.key] === o ? 'on' : '', type: 'button', role: 'radio', 'aria-checked': sets[st.key] === o ? 'true' : 'false',
                   onClick: () => { sfx.tick(); room.act('setting', { key: st.key, value: o }); },
                 }, `${o}${st.unit || ''}`))))),
-              h('button', { class: 'btn primary huge start-btn', type: 'button', disabled: !enough || s.phase === 'starting', 'data-autofocus': '1',
+              h('button', { class: 'btn primary huge start-btn', type: 'button', disabled: !enough, 'data-autofocus': '1',
                 onClick: () => { sfx.go(); room.act('start'); } },
-              h('span', null, s.phase === 'starting' ? 'Préparation…' : 'Lancer la partie')),
+              h('span', null, 'Lancer la partie')),
               !enough ? h('p', { class: 'muted center' }, `Il faut au moins ${gm.min} joueurs pour ${gm.name}.`) : null)
             : h('div', { class: 'glass waiting', style: { '--i': 1 } },
               h('span', { class: 'typing big', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')),
-              h('b', null, s.phase === 'starting' ? 'La partie démarre…' : `${room.byId(room.hostId)?.name || "L'hôte"} choisit le jeu`),
+              h('b', null, `${room.byId(room.hostId)?.name || "L'hôte"} choisit le jeu`),
               h('p', { class: 'muted' }, 'Prépare-toi, ça va commencer !'))));
+    }
+
+    function champCard(gain = null, i = 2) {
+      const c = room.state.champ || { table: {}, games: [] };
+      const rows = Object.entries(c.table).map(([id, t]) => ({ id, ...t, p: room.byId(id) || { id, name: '???' } }))
+        .sort((a, b) => b.pts - a.pts || b.wins - a.wins);
+      const head = h('div', { class: 'champ-head' }, icon(I.trophy, 'champ-ico'), h('h2', null, 'Championnat de la soirée'),
+        c.games.length ? h('span', { class: 'pill' }, `${c.games.length} partie${c.games.length > 1 ? 's' : ''}`) : null);
+      if (!rows.length) {
+        return h('div', { class: 'glass champ', style: { '--i': i }, 'data-key': 'champ' }, head,
+          h('p', { class: 'muted' }, `Chaque partie rapporte des points : ${CHAMP_POINTS.join(', ')} aux 4 premiers, 1 point aux autres. Le classement apparaît après la première partie.`));
+      }
+      const max = rows[0].pts || 1;
+      let place = 0;
+      return h('div', { class: 'glass champ', style: { '--i': i }, 'data-key': 'champ' }, head,
+        h('div', { class: 'champ-list' }, rows.map((r, k) => {
+          if (k > 0 && r.pts !== rows[k - 1].pts) place = k;
+          return h('div', { class: `champ-row ${place === 0 ? 'lead' : ''} ${r.id === me.id ? 'me' : ''}`, 'data-key': `ch-${r.id}`, style: { '--w': `${Math.max(4, (r.pts / max) * 100).toFixed(1)}%`, '--i': k } },
+            h('b', { class: 'champ-pos' }, place === 0 ? icon(I.crown, 'champ-crown') : String(place + 1)),
+            avatar(r.p, 36),
+            h('span', { class: 'champ-name' }, r.p.name, r.id === me.id ? h('em', null, ' (toi)') : null),
+            h('span', { class: 'champ-bar', 'aria-hidden': 'true' }, h('i')),
+            gain && gain[r.id] ? h('span', { class: 'champ-gain' }, `+${gain[r.id]}`) : null,
+            h('b', { class: 'champ-pts' }, `${r.pts} pts`));
+        })),
+        room.isHost && !gain ? h('button', { class: 'link-btn', type: 'button', onClick: async () => {
+          if (await confirmBox('Remettre le championnat à zéro ?', 'Tous les points de la soirée seront effacés.', 'Remettre à zéro')) room.act('resetChamp');
+        } }, 'Remettre à zéro') : null);
+    }
+
+    function countdown() {
+      const s = room.state;
+      const gm = GAMES[s.game];
+      const elapsed = INTRO_MS - Math.max(0, room.remaining(s.introUntil));
+      return h('div', { class: 'countdown', 'data-key': `cd-${s.matchId}`, style: { '--c': gm.color } },
+        h('span', { class: 'cd-art', 'aria-hidden': 'true', html: gm.icon }),
+        h('h2', { class: 'cd-title' }, gm.name),
+        h('p', { class: 'cd-desc' }, gm.desc),
+        h('div', { class: 'cd-nums', role: 'timer' }, ['3', '2', '1', 'Go !'].map((t, i) => h('span', { class: `cd-num ${i === 3 ? 'go' : ''}`, style: { animationDelay: `${Math.round(i * 900 - elapsed)}ms` } }, t))),
+        h('div', { class: 'cd-players' }, room.players.map((p, i) => h('span', { class: 'cd-av', 'data-key': `cda-${p.id}`, style: { '--i': i } }, avatar(p, 52)))));
     }
 
     function results() {
@@ -122,6 +167,7 @@ export default {
           h('b', null, x.p.name), h('span', { class: 'step-score' }, `${x.score} pts`),
           h('span', { class: 'step-block' }, String([2, 1, 3][i]))) : h('div', { class: 'step empty' })))),
         rank.length > 3 ? h('div', { class: 'rest glass' }, rank.slice(3).map((x, i) => h('div', { class: 'score-row' }, h('b', null, `${i + 4}`), avatar(x.p, 32), h('span', { class: 'grow' }, x.p.name), h('b', null, `${x.score} pts`)))) : null,
+        h('div', { class: 'results-champ' }, champCard(r.champGain || {}, 0)),
         room.isHost
           ? h('div', { class: 'row gap center wrap' }, btn('Rejouer', () => room.act('start'), { cls: 'primary big', attrs: { 'data-autofocus': '1' } }), btn('Changer de jeu', () => room.act('toLobby'), { cls: 'ghost big' }))
           : h('p', { class: 'muted center' }, "En attente de l'hôte pour la suite…"));
@@ -136,7 +182,8 @@ export default {
       }
       if (room.full) return h('div', { class: 'center-stage', 'data-key': 'full' }, h('h2', { class: 'stage-title' }, 'Salon plein (10 joueurs max)'), btn("Retour à l'accueil", () => { location.hash = '#/'; }, { cls: 'primary' }));
       const s = room.state;
-      if (s.phase === 'lobby' || s.phase === 'starting') return lobby();
+      if (s.phase === 'lobby') return lobby();
+      if (s.phase === 'intro') return countdown();
       if (s.phase === 'results' && s.results) return results();
       const gm = GAMES[s.game];
       return h('div', { class: 'game-wrap', 'data-key': `game-${s.game}-${s.matchId}`, style: { '--c': gm.color } }, gm.view(v));
@@ -147,14 +194,30 @@ export default {
       if (!page.isConnected) return;
       const root = render(page, h('div', { class: 'room', 'data-key': 'room' }, bar(), h('div', { class: 'room-body' }, body())));
       const s = room.state;
-      if (s?.phase === 'game') GAMES[s.game].after?.(v, root);
-      if (s && s.phase !== lastPhase) { lastPhase = s.phase; autofocus(root); }
-      if (s?.phase === 'results' && s.matchId && s.matchId !== lastMatch) {
+      if (!s) return;
+      const gm = GAMES[s.game];
+      // on n'annonce rien de ce qui s'est passé avant notre arrivée
+      if (!primed) { primed = true; lastSplash = s.phase === 'game' ? (gm.splash?.(v)?.key ?? null) : null; if (s.phase === 'results') lastMatch = s.matchId; if (s.phase === 'intro') lastIntro = s.matchId; }
+      if (s.phase === 'game') {
+        gm.after?.(v, root);
+        const sp = gm.splash?.(v);
+        if (sp && sp.key !== lastSplash) { lastSplash = sp.key; splash({ ...sp, color: sp.color || gm.color }); sfx.whoosh(); }
+      }
+      if (s.phase !== lastPhase) { lastPhase = s.phase; page.closest('.view')?.scrollTo({ top: 0 }); autofocus(root); }
+      if (s.phase === 'intro' && s.matchId !== lastIntro) {
+        lastIntro = s.matchId; lastSplash = null;
+        const elapsed = INTRO_MS - Math.max(0, room.remaining(s.introUntil));
+        timers.forEach(clearTimeout);
+        timers = [0, 900, 1800, 2700].map((t, i) => (t >= elapsed - 100 ? setTimeout(() => { if (i < 3) { sfx.count(); buzz(15); } else { sfx.go(); buzz([30, 40, 60]); } }, t - elapsed) : null));
+      }
+      if (s.phase === 'results' && s.matchId && s.matchId !== lastMatch) {
         lastMatch = s.matchId;
         const winners = s.results.winners || [s.results.ranking[0]?.id];
         const won = winners.includes(me.id);
         if (s.results.ranking.some((x) => x.id === me.id)) store.addResult(s.game, won);
-        if (won) { sfx.win(); confetti(180); buzz([40, 60, 40, 60, 80]); } else sfx.pop();
+        splash({ title: 'Fin de partie !', sub: gm.name, color: gm.color, ms: 1300 });
+        sfx.whoosh();
+        timers.push(setTimeout(() => { if (won) { sfx.win(); confetti(180); buzz([40, 60, 40, 60, 80]); } else sfx.pop(); }, 1100));
       }
     }
     function schedule() { if (!raf) raf = requestAnimationFrame(draw); }
@@ -180,6 +243,6 @@ export default {
     room.connect(game);
     store.addRecentRoom(code);
     draw();
-    return () => { room.leave(); currentRoom = null; cancelAnimationFrame(raf); };
+    return () => { room.leave(); currentRoom = null; cancelAnimationFrame(raf); timers.forEach(clearTimeout); document.querySelectorAll('.splash').forEach((x) => x.remove()); };
   },
 };

@@ -54,3 +54,16 @@ export function shake(el) {
   if (!el || !store.settings.motion) return;
   el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
 }
+
+// Grande annonce animée entre deux phases ("Question 5", "Place au vote !"…).
+// Elle ne bloque pas les clics : le jeu reste jouable dessous.
+export function splash({ title, sub = '', color = '#5CB83F', ms = 1500 }) {
+  document.querySelectorAll('.splash').forEach((x) => x.remove());
+  const motion = store.settings.motion;
+  const el = h('div', { class: `splash ${motion ? '' : 'calm'}`, style: { '--c': color, '--ms': `${ms}ms` }, 'aria-live': 'polite' },
+    h('div', { class: 'splash-band' },
+      h('div', { class: 'splash-title' }, title),
+      sub ? h('div', { class: 'splash-sub' }, sub) : null));
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), ms + 50);
+}

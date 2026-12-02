@@ -227,6 +227,14 @@ export default {
     return h('div', { class: 'draw', 'data-key': `dr-play-${g.turn}` }, head, h('div', { class: 'draw-layout' }, board, side));
   },
 
+  splash(v) {
+    const g = v.g;
+    const name = v.byId(g.order[g.turn])?.name || '???';
+    if (g.phase === 'draw') return { key: `draw-${g.turn}`, title: g.order[g.turn] === v.me.id ? 'À toi de dessiner !' : `${name} dessine !`, sub: `Tour ${g.turn + 1} / ${g.order.length}` };
+    if (g.phase === 'end') return { key: `end-${g.turn}`, title: 'Fin du tour !', sub: `C'était : ${unpack(g.word)}`, color: '#1E3A2F' };
+    return null;
+  },
+
   after(v, root) {
     const g = v.g;
     const slot = root.querySelector('.canvas-slot');
