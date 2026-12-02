@@ -7,6 +7,7 @@ import { sfx } from '../sfx.js';
 import { toast, shake } from '../fx.js';
 import { I, btn } from '../ui.js';
 import { pwa } from '../pwa.js';
+import { canScan, scanQR } from '../qr.js';
 
 export const KIWI_SVG = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#8B5A2B"/><circle cx="50" cy="50" r="40" fill="#A8E063"/><circle cx="50" cy="50" r="30" fill="#C9F27A"/><g fill="#2B2118">' +
   Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2; return `<ellipse cx="${(50 + Math.cos(a) * 20).toFixed(1)}" cy="${(50 + Math.sin(a) * 20).toFixed(1)}" rx="2.2" ry="3.6" transform="rotate(${(i * 30 + 90)} ${(50 + Math.cos(a) * 20).toFixed(1)} ${(50 + Math.sin(a) * 20).toFixed(1)})"/>`; }).join('') +
@@ -62,7 +63,13 @@ export default {
             h('label', { for: 'home-code' }, h('b', null, 'Rejoindre'), h('small', null, 'Entre le code du salon')),
             h('div', { class: 'row gap-s' },
               h('input', { id: 'home-code', class: 'code-input', maxlength: '4', autocomplete: 'off', autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'go', placeholder: 'ABCD', onInput: (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ''); } }),
-              h('button', { class: 'btn primary', type: 'submit' }, h('span', null, 'Go')))))),
+              h('button', { class: 'btn primary', type: 'submit' }, h('span', null, 'Go')),
+              h('button', { class: 'icon-btn scan-mini', type: 'button', 'aria-label': 'Scanner un QR code', onClick: async () => {
+                sfx.select();
+                if (!canScan()) { toast("Ouvre l'appareil photo de ton téléphone et vise le QR code : le salon s'ouvrira tout seul"); return; }
+                const c = await scanQR();
+                if (c) location.hash = `#/r/${c}`;
+              } }, icon(I.scan)))))),
       h('div', { class: 'install-slot' }, installCard()),
       h('div', { class: 'section-head' }, h('h2', null, 'Les jeux'), h('span', { class: 'pill' }, 'Choisis un jeu pour créer un salon')),
       h('div', { class: 'game-grid stagger' },

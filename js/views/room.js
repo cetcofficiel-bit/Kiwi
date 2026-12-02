@@ -1,6 +1,6 @@
 import { h, icon, render } from '../dom.js';
 import { store, newId } from '../store.js';
-import { qrSVG } from '../qr.js';
+import { qrSVG, showQR } from '../qr.js';
 import { Room, INTRO_MS, CHAMP_POINTS } from '../room.js';
 import { GAMES, GAME_LIST } from '../games/index.js';
 import { avatar } from '../avatar.js';
@@ -155,9 +155,14 @@ export default {
           h('div', { class: 'lobby-left stagger' },
             h('div', { class: 'invite glass', style: { '--i': 0 } },
               h('h2', null, 'Invite tes potes'),
-              h('p', { class: 'muted' }, 'Ils tapent ce code sur Kiwi, ou tu leur envoies le lien.'),
-              codeBlock(true),
-              h('div', { class: 'row gap-s wrap' }, btn('Copier le lien', copy, { cls: 'ghost', ico: I.copy }), navigator.share ? btn('Partager', share, { cls: 'ghost', ico: I.share }) : null)),
+              h('p', { class: 'muted' }, 'Ils scannent le QR code, tapent le code sur Kiwi, ou tu leur envoies le lien.'),
+              h('div', { class: 'invite-row' },
+                h('button', { class: 'invite-qr', type: 'button', 'data-keep': '1', 'aria-label': 'Agrandir le QR code', onClick: () => { sfx.select(); showQR(link(), code); } }),
+                codeBlock(true)),
+              h('div', { class: 'row gap-s wrap' },
+                btn('QR code', () => showQR(link(), code), { cls: 'ghost qr-btn', ico: I.qr }),
+                btn('Copier le lien', copy, { cls: 'ghost', ico: I.copy }),
+                navigator.share ? btn('Partager', share, { cls: 'ghost', ico: I.share }) : null)),
             h('div', { class: 'glass players-card', style: { '--i': 1 } },
               h('div', { class: 'row between' }, h('h2', null, 'Dans le salon'), h('span', { class: 'pill' }, `${room.players.length} / 10`)),
               playersGrid(),
@@ -279,8 +284,9 @@ export default {
       raf = 0;
       if (!page.isConnected) return;
       const root = render(page, h('div', { class: 'room', 'data-key': 'room' }, bar(), h('div', { class: 'room-body' }, body())));
-      const qr = root.querySelector('.tv-qr');
-      if (qr && !qr.dataset.done) { qr.dataset.done = '1'; qrSVG(link()).then((svg) => { qr.innerHTML = svg || `<span class="tv-qr-fallback">${code}</span>`; }); }
+      for (const qr of root.querySelectorAll('.tv-qr, .invite-qr')) {
+        if (!qr.dataset.done) { qr.dataset.done = '1'; qrSVG(link()).then((svg) => { qr.innerHTML = svg || `<span class="tv-qr-fallback">${code}</span>`; }); }
+      }
       const s = room.state;
       if (!s) return;
       const gm = GAMES[s.game];

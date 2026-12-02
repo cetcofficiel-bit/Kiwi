@@ -11,6 +11,8 @@ Deux façons de jouer :
 | Quiz Express | 1 à 10 | Questions chrono, plus tu réponds vite plus tu gagnes de points |
 | Undercover | 3 à 10 | Un imposteur a un mot proche des autres : démasquez-le |
 | Gribouille | 2 à 10 | Un joueur dessine, les autres devinent |
+| Pile Poil | 1 à 10 | Estimer un nombre (hauteur, année, distance…), le plus proche gagne |
+| Même Onde | 2 à 10 | Un guide donne un indice, les autres tournent l'aiguille du cadran vers la cible |
 | 4 à la suite | 2 + public | Duel de jetons, les autres regardent |
 
 À venir : Loup-Garou, Carte Folle, Blind Test.
@@ -25,6 +27,7 @@ Deux façons de jouer :
 - **Ambiance** : compte à rebours 3-2-1 au lancement de chaque partie (le contenu se charge pendant ce temps), bandeaux animés entre les phases (`splash()` dans chaque jeu).
 - **Championnat de la soirée** : chaque partie rapporte 10 / 7 / 5 / 3 points aux 4 premiers et 1 point aux autres participants ; classement cumulé dans le salon, remise à zéro par l'hôte.
 - **Mobile** : l'écran ne se met pas en veille dans un salon (Wake Lock), le geste « retour » demande confirmation pendant une partie, bouton Lancer toujours accessible en bas.
+- **QR codes** : dans la salle d'attente (cliquer pour l'agrandir) et sur la TV ; bouton « Scanner » sur la page Rejoindre (caméra, Chrome/Android) — sinon l'appareil photo du téléphone ouvre le lien directement.
 - Navigation façon console : flèches / manette, `Entrée`/`A` valider, `Échap`/`B` retour.
 - **Appli installable** (PWA) : `manifest.webmanifest` + `sw.js`. Après une modification des fichiers du site, augmenter `VERSION` dans `sw.js` (et ajouter les nouveaux fichiers à la liste `SHELL`).
 - Contenu : 330 questions, 85 paires Undercover, 126 mots à dessiner. Chaque appareil retient ce qu'il a déjà joué pour éviter les répétitions ; l'ordre des réponses du quiz est mélangé à chaque partie.
@@ -44,7 +47,7 @@ js/sfx.js            sons synthétisés (WebAudio)
 
 ## Ajouter du contenu
 
-Dans Supabase, tables `quiz_questions`, `word_pairs`, `draw_words` (éditables depuis le tableau de bord).
+Dans Supabase, tables `quiz_questions`, `word_pairs`, `draw_words`, `number_questions` (Pile Poil) et `spectrums` (Même Onde), éditables depuis le tableau de bord.
 
 ## Lancer en local
 

@@ -73,7 +73,7 @@ function onKey(e) {
   const typing = isTyping(document.activeElement);
   if (dirs[e.key]) {
     if (typing && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
-    if (document.activeElement?.type === 'range') return;
+    if (document.activeElement?.type === 'range' || document.activeElement?.getAttribute('role') === 'slider') return;
     setMode('key');
     e.preventDefault();
     move(dirs[e.key]);

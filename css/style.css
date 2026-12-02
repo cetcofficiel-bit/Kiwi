@@ -714,9 +714,11 @@ body.tv-page .room-bar { position: static; }
 body.tv-page .podium { min-height: 300px; }
 .game-wrap.tv .hint-letters span { width: 46px; height: 60px; font-size: 2.6rem; }
 .uc-mask.big { width: 150px; height: 150px; display: block; } .uc-mask.big svg { width: 100%; height: 100%; }
-@media (min-width: 1700px) { body.tv-page .view { zoom: 1.2; } }
-@media (min-width: 2200px) { body.tv-page .view { zoom: 1.5; } }
-@media (min-width: 3000px) { body.tv-page .view { zoom: 2; } }
+body.tv-page { --tvz: 1; }
+body.tv-page .view { zoom: var(--tvz); }
+@media (min-width: 1700px) { body.tv-page { --tvz: 1.2; } }
+@media (min-width: 2200px) { body.tv-page { --tvz: 1.5; } }
+@media (min-width: 3000px) { body.tv-page { --tvz: 2; } }
 @media (max-width: 1100px) { .tv-lobby { grid-template-columns: 1fr; } .tv-join { position: static; } .tv-main { grid-template-columns: 1fr; } }
 
 /* Téléphone-manette */
@@ -807,3 +809,131 @@ body { overscroll-behavior: none; }
 .game-wrap.tv .clue-word { font-size: 1.6rem; padding: 8px 18px; }
 .game-wrap.tv .turn-banner { font-size: 1.7rem; }
 .game-wrap.tv .vote-card b { font-size: 1.6rem; }
+
+/* ---------- Pile Poil ---------- */
+.pp { display: flex; flex-direction: column; flex: 1; gap: 0; }
+.pp-q { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.pp-unit { font: 700 .95rem var(--font); color: var(--ink2); background: #fff; border-radius: 14px; padding: 4px 12px; }
+.pp-form { border-radius: var(--r-xl); padding: 22px; display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 560px; width: 100%; margin: 0 auto 16px; }
+.pp-field { display: flex; align-items: center; gap: 10px; width: 100%; background: var(--ink); border-radius: 26px; padding: 6px 20px 6px 6px; box-shadow: inset 0 3px 0 rgba(0, 0, 0, .25); }
+.pp-field input { flex: 1; min-width: 0; height: 74px; border: 0; background: transparent; color: #A8E063; font: 700 2.6rem var(--font-d); text-align: center; outline: none; }
+.pp-field input::placeholder { color: rgba(168, 224, 99, .3); }
+.pp-field:focus-within { box-shadow: inset 0 3px 0 rgba(0, 0, 0, .25), 0 0 0 5px var(--kiwi); }
+.pp-field-unit { color: #fff; font: 600 1.3rem var(--font-d); opacity: .85; white-space: nowrap; }
+.pp-form .btn { width: 100%; }
+.pp-sent { border-radius: var(--r-xl); padding: 22px; display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 560px; width: 100%; margin: 0 auto 16px; }
+.pp-sent b { font: 700 2.4rem var(--font-d); color: var(--kiwi-d); }
+.pp-wait { padding: 20px; font-size: 1.2rem; }
+.pp-reveal { display: flex; flex-direction: column; gap: 16px; align-items: center; }
+.pp-truth { display: flex; flex-direction: column; align-items: center; gap: 4px; background: var(--ink); color: #fff; border-radius: 28px; padding: 14px 30px; box-shadow: 0 8px 0 #0F2A1F; }
+.pp-truth .eyebrow { color: #A8E063; }
+.pp-truth b { font: 700 clamp(2rem, 5vw, 3.2rem) var(--font-d); }
+.pp-line { position: relative; width: 100%; height: 170px; border-radius: var(--r); padding: 0 30px; }
+.pp-track { position: absolute; left: 30px; right: 30px; top: 108px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, #C9E9D4, #8FD3A6); }
+.pp-line > .pp-flag, .pp-line > .pp-mark { margin-left: 30px; }
+.pp-flag { position: absolute; top: 88px; width: 4px; height: 50px; background: var(--ink); transform: translateX(-2px); border-radius: 2px; left: 0; animation: pop .5s var(--spring) both; }
+.pp-flag span { position: absolute; top: 52px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #A8E063; font: 700 .95rem var(--font-d); padding: 3px 10px; border-radius: 10px; white-space: nowrap; }
+.pp-mark { position: absolute; top: calc(10px + var(--row) * 26px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 0; animation: dropIn .7s var(--spring) both; animation-delay: calc(var(--i) * 120ms + 300ms); z-index: 1; }
+.pp-mark::after { content: ''; width: 2px; height: calc(52px - var(--row) * 26px); background: rgba(30, 58, 47, .35); }
+.pp-mark-val { font: 700 .8rem var(--font-d); background: #fff; border-radius: 8px; padding: 1px 6px; margin-top: -4px; white-space: nowrap; }
+.pp-mark.exact .avatar { box-shadow: 0 0 0 4px #FFB020; border-radius: 50%; }
+.pp-line { width: calc(100% - 0px); }
+.pp-rank { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 620px; }
+.pp-rank .score-row { animation: popIn .45s var(--spring) both; animation-delay: calc(var(--i) * 80ms + 600ms); }
+.pp-gain { color: var(--kiwi-d); font-family: var(--font-d); min-width: 52px; text-align: right; }
+.pp-exact { color: #C27A00; }
+
+/* ---------- Même Onde ---------- */
+.onde { display: flex; flex-direction: column; gap: 16px; flex: 1; }
+.onde-clue { border-radius: var(--r); padding: 16px 22px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.onde-clue b { font: 700 clamp(1.6rem, 4vw, 2.6rem) var(--font-d); color: var(--ink); }
+.onde-bar { position: relative; border-radius: var(--r-xl); padding: 18px 20px 26px; background: #fff; box-shadow: var(--shadow); }
+.onde-ends { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.onde-end { font: 700 clamp(1.1rem, 2.6vw, 1.7rem) var(--font-d); padding: 6px 14px; border-radius: 16px; color: #fff; max-width: 48%; }
+.onde-end.left { background: #4C8DFF; } .onde-end.right { background: #F0466A; text-align: right; }
+.onde-track { position: relative; height: 70px; border-radius: 35px; background: linear-gradient(90deg, #4C8DFF, #A78BFA 50%, #F0466A); margin: 54px 22px 0; }
+.onde-clip { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
+.onde-band { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; animation: bandShow .7s var(--spring) both; }
+.onde-band.ob0 { background: rgba(255, 255, 255, .35); }
+.onde-band.ob1 { background: rgba(255, 226, 122, .75); }
+.onde-band.ob2 { background: #FFB020; box-shadow: 0 0 20px rgba(255, 176, 32, .8); }
+.onde-band span { font: 700 .8rem var(--font-d); color: #5A3A00; }
+@keyframes bandShow { from { transform: scaleX(0); opacity: 0; } }
+.onde-target { position: absolute; top: -10px; bottom: -10px; width: 6px; margin-left: -3px; background: var(--ink); border-radius: 3px; animation: pop .5s var(--spring) .3s both; }
+.onde-mark, .onde-me { position: absolute; top: -48px; transform: translateX(-50%); transition: left .15s linear; display: flex; flex-direction: column; align-items: center; z-index: 2; }
+.onde-mark::after, .onde-me::after { content: ''; width: 3px; height: 30px; background: var(--ink); border-radius: 2px; margin-top: -2px; }
+.onde-mark.locked .avatar { box-shadow: 0 0 0 3px var(--kiwi); border-radius: 50%; }
+.onde-me { z-index: 3; transition: none; }
+.onde-me .avatar { box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--ink); border-radius: 50%; }
+.onde-range { -webkit-appearance: none; appearance: none; position: absolute; left: 42px; right: 42px; bottom: 26px; height: 70px; background: transparent; margin: 0; width: calc(100% - 84px); cursor: grab; touch-action: none; }
+.onde-range::-webkit-slider-thumb { -webkit-appearance: none; width: 54px; height: 70px; background: transparent; border: 0; }
+.onde-range::-moz-range-thumb { width: 54px; height: 70px; background: transparent; border: 0; }
+.onde-range:focus { outline: none; }
+.onde-result { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.game-wrap.tv .onde-end { font-size: 2.2rem; }
+.game-wrap.tv .onde-track { height: 110px; border-radius: 55px; }
+.game-wrap.tv .onde-mark .avatar { width: 52px !important; height: 52px !important; }
+@media (max-width: 820px) {
+  .pp-line { height: 160px; padding: 0 16px; }
+  .pp-track { left: 16px; right: 16px; }
+  .pp-line > .pp-flag, .pp-line > .pp-mark { margin-left: 16px; }
+  .pp-field input { height: 64px; font-size: 2.2rem; }
+  .onde-bar { padding: 14px 10px 22px; }
+  .onde-track { margin: 54px 14px 0; height: 64px; }
+  .onde-range { left: 24px; right: 24px; width: calc(100% - 48px); bottom: 22px; height: 64px; }
+}
+
+/* ---------- QR codes ---------- */
+.invite-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.invite-qr { width: 150px; height: 150px; flex-shrink: 0; border: 0; padding: 8px; border-radius: 22px; background: #fff; box-shadow: 0 0 0 4px var(--kiwi); cursor: zoom-in; display: flex; align-items: center; justify-content: center; transition: transform .25s var(--spring); }
+.invite-qr:hover { transform: scale(1.04) rotate(-2deg); }
+.invite-qr svg { width: 100%; height: 100%; display: block; }
+.invite-qr:empty::after { content: ''; width: 34px; height: 34px; border-radius: 50%; border: 5px solid #DDEEE3; border-top-color: var(--kiwi); animation: spin 1s linear infinite; }
+.qr-btn { display: none; }
+.qr-modal { align-items: center; max-width: 480px; }
+.qr-big { width: min(78vw, 380px); aspect-ratio: 1; background: #fff; border-radius: 26px; padding: 12px; box-shadow: 0 0 0 6px var(--kiwi); display: flex; align-items: center; justify-content: center; }
+.qr-big svg { width: 100%; height: 100%; display: block; }
+.qr-modal .tv-code .code-l { font-size: 2.6rem; width: 52px; height: 64px; }
+.scan-modal { align-items: center; }
+.scan-frame { position: relative; width: min(80vw, 360px); aspect-ratio: 1; border-radius: 26px; overflow: hidden; background: #000; box-shadow: 0 0 0 5px var(--kiwi); }
+.scan-video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scan-line { position: absolute; left: 8%; right: 8%; height: 4px; border-radius: 2px; background: #A8E063; box-shadow: 0 0 16px #A8E063; animation: scanMove 1.8s ease-in-out infinite alternate; }
+@keyframes scanMove { from { top: 10%; } to { top: 88%; } }
+.scan-cta { display: flex; align-items: center; gap: 18px; padding: 20px 24px; border: 3px solid #fff; border-radius: var(--r-xl); background: var(--ink); color: #fff; cursor: pointer; text-align: left; box-shadow: 0 8px 0 #0F2A1F, var(--shadow); }
+.scan-cta b { display: block; font: 700 1.6rem var(--font-d); color: #A8E063; }
+.scan-cta small { display: block; font-size: 1rem; opacity: .85; margin-top: 2px; }
+.scan-ico { width: 56px; height: 56px; flex-shrink: 0; display: inline-flex; } .scan-ico svg { width: 100%; height: 100%; }
+.or-sep { display: flex; align-items: center; gap: 12px; color: var(--ink2); font-weight: 800; }
+.or-sep::before, .or-sep::after { content: ''; flex: 1; height: 3px; border-radius: 2px; background: rgba(30, 58, 47, .12); }
+.scan-mini { flex-shrink: 0; }
+@media (max-width: 820px) {
+  .invite-qr { display: none; }
+  .qr-btn { display: inline-flex; }
+}
+
+/* ---------- Même Onde : le cadran ---------- */
+.onde-bar { padding: 18px 18px 54px; }
+.dial { position: relative; width: min(100%, 720px, calc((100dvh - 430px) * 400 / 232)); min-width: min(100%, 300px); margin: 34px auto 0; aspect-ratio: 400 / 232; user-select: none; -webkit-user-select: none; }
+.dial.can-move { cursor: grab; touch-action: none; }
+.dial.can-move:active { cursor: grabbing; }
+.dial.can-move:focus-visible { outline: none; }
+.dial-svg, .dial-svg svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.dial-svg svg { filter: drop-shadow(0 10px 18px rgba(30, 58, 47, .25)); }
+.dial-bands { transform-box: view-box; transform-origin: 200px 214px; }
+.dial-bands.reveal { animation: fanOpen .9s cubic-bezier(.2, .9, .3, 1.2) both; }
+@keyframes fanOpen { from { transform: scale(.2) rotate(-90deg); opacity: 0; } }
+.dial-needle { transition: none; }
+.dial-av { position: absolute; transform: translate(-50%, -50%); z-index: 2; animation: pop .4s var(--spring) both; }
+.dial-av.locked .avatar { box-shadow: 0 0 0 3px var(--kiwi); border-radius: 50%; }
+.dial-end { position: absolute; top: 100%; margin-top: 10px; font: 700 clamp(1.05rem, 2.4vw, 1.6rem) var(--font-d); padding: 6px 14px; border-radius: 16px; color: #fff; max-width: 46%; line-height: 1.15; }
+.dial-end.left { left: 0; background: #4C8DFF; }
+.dial-end.right { right: 0; background: #F0466A; text-align: right; }
+.dial.can-move::after { content: 'Glisse l\'aiguille'; position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); font: 700 .85rem var(--font); color: #fff; background: rgba(30, 58, 47, .6); padding: 4px 10px; border-radius: 10px; pointer-events: none; animation: fadeOut .4s ease 3s both; }
+.game-wrap.tv .dial { width: min(100%, 1100px, calc((100dvh / var(--tvz, 1) - 540px) * 400 / 232)); }
+.game-wrap.tv .dial-end { font-size: 2.2rem; }
+.game-wrap.tv .dial-av .avatar { width: 50px !important; height: 50px !important; }
+@media (max-width: 820px) {
+  .onde-bar { padding: 12px 8px 50px; }
+  .dial { margin-top: 26px; width: 100%; }
+  .dial-av .avatar { width: 28px !important; height: 28px !important; }
+}

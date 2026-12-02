@@ -2,8 +2,10 @@ import quiz from './quiz.js';
 import undercover from './undercover.js';
 import draw from './draw.js';
 import connect4 from './connect4.js';
+import pilepoil from './pilepoil.js';
+import onde from './onde.js';
 
-export const GAME_LIST = [quiz, undercover, draw, connect4];
+export const GAME_LIST = [quiz, undercover, draw, pilepoil, onde, connect4];
 export const GAMES = Object.fromEntries(GAME_LIST.map((g) => [g.id, g]));
 
 // Jeux annoncés mais pas encore jouables.
