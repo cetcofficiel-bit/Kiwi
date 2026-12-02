@@ -1,0 +1,41 @@
+// Contenu des jeux, chargé depuis Supabase (avec une petite réserve hors-ligne).
+import { sb } from './supa.js';
+
+const cache = {};
+
+const FALLBACK = {
+  quiz_questions: [
+    { category: 'Géographie', question: "Quel pays a la forme d'une botte ?", answers: ['Grèce', 'Italie', 'Portugal', 'Chili'], correct: 1 },
+    { category: 'Sciences', question: 'Quelle planète est surnommée la planète rouge ?', answers: ['Vénus', 'Jupiter', 'Mars', 'Mercure'], correct: 2 },
+    { category: 'Culture G', question: 'Combien de côtés a un hexagone ?', answers: ['5', '6', '7', '8'], correct: 1 },
+    { category: 'Histoire', question: 'Qui a peint la Joconde ?', answers: ['Michel-Ange', 'Raphaël', 'Léonard de Vinci', 'Botticelli'], correct: 2 },
+    { category: 'Sport', question: 'Combien de joueurs compte une équipe de football sur le terrain ?', answers: ['10', '9', '11', '12'], correct: 2 },
+  ],
+  word_pairs: [{ civil: 'Croissant', undercover: 'Pain au chocolat' }, { civil: 'Chat', undercover: 'Chien' }, { civil: 'Plage', undercover: 'Piscine' }],
+  draw_words: ['Girafe', 'Maison', 'Soleil', 'Robot', 'Dragon', 'Pizza', 'Fusée', 'Licorne'].map((word) => ({ word, difficulty: 1 })),
+};
+
+async function load(table) {
+  if (cache[table]) return cache[table];
+  try {
+    const { data, error } = await sb.from(table).select('*').limit(1000);
+    if (error || !data?.length) throw error || new Error('vide');
+    cache[table] = data;
+  } catch (e) {
+    console.warn('[kiwi] contenu de secours pour', table, e);
+    cache[table] = FALLBACK[table];
+  }
+  return cache[table];
+}
+
+export function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+export const content = {
+  quiz: async (n) => shuffle(await load('quiz_questions')).slice(0, n).map(({ category, question, answers, correct }) => ({ category, question, answers, correct })),
+  pair: async () => { const p = shuffle(await load('word_pairs'))[0]; return Math.random() < 0.5 ? p : { civil: p.undercover, undercover: p.civil }; },
+  words: async (n) => shuffle(await load('draw_words')).slice(0, n).map((w) => w.word),
+};

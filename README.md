@@ -1,0 +1,46 @@
+# Kiwi 🥝 — jeux entre potes
+
+Site de jeux multijoueurs dans le navigateur (PC et mobile), sans compte ni installation.
+
+**V1 — mode « Chacun son écran »** : un joueur crée un salon, les autres le rejoignent avec un code à 4 lettres (ou un lien).
+
+| Jeu | Joueurs | Principe |
+|---|---|---|
+| Quiz Express | 1 à 10 | Questions chrono, plus tu réponds vite plus tu gagnes de points |
+| Undercover | 3 à 10 | Un imposteur a un mot proche des autres : démasquez-le |
+| Gribouille | 2 à 10 | Un joueur dessine, les autres devinent |
+| 4 à la suite | 2 + public | Duel de jetons, les autres regardent |
+
+À venir : Loup-Garou, Carte Folle, Blind Test, **mode Salon** (TV + téléphones manettes).
+
+## Comment ça marche
+
+- **Site statique** (HTML/CSS/JS, aucun build) hébergé sur GitHub Pages.
+- **Supabase Realtime** pour les salons : *presence* = liste des joueurs, *broadcast* = état du jeu et actions.
+- Le premier joueur arrivé est l'**hôte** : son navigateur fait tourner la logique et diffuse l'état. S'il part, le suivant reprend automatiquement.
+- **Supabase Postgres** pour le contenu (questions, paires de mots, mots à dessiner), en lecture seule (RLS).
+- Navigation façon console : flèches / manette, `Entrée`/`A` valider, `Échap`/`B` retour.
+
+## Structure
+
+```
+index.html
+css/style.css
+js/app.js            routeur + coque
+js/room.js           salon temps réel (hôte, état, actions)
+js/games/*.js        un fichier par jeu (start / action / tick / view)
+js/views/*.js        pages (accueil, rejoindre, profil, réglages, salon)
+js/nav.js            navigation clavier / manette + curseur lumineux
+js/sfx.js            sons synthétisés (WebAudio)
+```
+
+## Ajouter du contenu
+
+Dans Supabase, tables `quiz_questions`, `word_pairs`, `draw_words` (éditables depuis le tableau de bord).
+
+## Lancer en local
+
+```
+python3 -m http.server 8000
+```
+puis ouvrir http://localhost:8000
