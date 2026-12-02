@@ -249,6 +249,7 @@ input:focus-visible { outline: none !important; }
 .bar-players { display: flex; align-items: center; }
 .bar-av { position: relative; margin-left: -8px; transition: transform .3s var(--spring); animation: pop .45s var(--spring) both; }
 .bar-av:first-child { margin-left: 0; }
+.bar-av.away { opacity: .4; filter: grayscale(1); }
 .bar-av:hover { transform: translateY(-4px); z-index: 2; }
 .crown { position: absolute; top: -12px; left: 50%; transform: translateX(-50%) rotate(-8deg); width: 24px; height: 24px; animation: crown 2.4s ease-in-out infinite; }
 .crown svg { width: 100%; height: 100%; }
@@ -596,3 +597,10 @@ html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="
   .duelist .timer { width: 44px; height: 44px; } .duelist .timer .t { width: 34px; height: 34px; font-size: 1rem; }
   .duelist.active { transform: none; }
 }
+
+/* Installation de l'appli */
+.install-slot:empty { display: none; }
+.install-banner { border-radius: var(--r); padding: 14px 16px; display: flex; align-items: center; gap: 14px; }
+.install-banner b { font: 600 1.2rem var(--font-d); }
+.install-ico { width: 52px; height: 52px; flex-shrink: 0; } .install-ico svg { width: 100%; height: 100%; }
+@media (display-mode: standalone) { .shell { padding-top: max(22px, env(safe-area-inset-top)); } }

@@ -2,7 +2,8 @@ import { h, render } from '../dom.js';
 import { store } from '../store.js';
 import { sfx } from '../sfx.js';
 import { GAMES } from '../games/index.js';
-import { I } from '../ui.js';
+import { I, btn } from '../ui.js';
+import { pwa } from '../pwa.js';
 
 export default {
   title: 'Réglages', nav: 'settings', icon: I.gear,
@@ -28,6 +29,12 @@ export default {
               onChange: (e) => { store.settings = { ...store.settings, volume: Number(e.target.value) }; sfx.select(); } })),
           toggle('motion', 'Animations', 'Désactive-les si ça te donne le tournis'),
           toggle('vibrate', 'Vibrations', 'Sur téléphone, quand c\'est ton tour ou que tu gagnes')),
+        h('h2', { class: 'small-title' }, 'Appli'),
+        h('div', { class: 'glass help-card' },
+          pwa.installed ? h('p', null, 'Kiwi est installé sur cet appareil.')
+            : pwa.canPrompt ? h('div', { class: 'row gap wrap' }, h('p', { class: 'grow' }, "Installe Kiwi pour l'ouvrir en plein écran depuis ton écran d'accueil."), btn('Installer Kiwi', async () => { await pwa.install(); rerender(); }, { cls: 'primary' }))
+              : pwa.isIOS ? h('p', null, "Sur iPhone : ouvre Kiwi dans Safari, touche le bouton Partager puis « Sur l'écran d'accueil ».")
+                : h('p', null, "Sur Android (Chrome) : menu ⋮ puis « Installer l'application ». Sur ordinateur : l'icône d'installation dans la barre d'adresse.")),
         h('h2', { class: 'small-title' }, 'Tes stats'),
         h('div', { class: 'stats-grid' },
           h('div', { class: 'stat glass' }, h('b', null, String(st.played)), h('small', null, 'parties jouées')),
@@ -40,5 +47,6 @@ export default {
     };
     const rerender = () => render(root, view());
     rerender();
+    return pwa.onChange(rerender);
   },
 };

@@ -248,6 +248,22 @@ export default {
     }
   },
 
+  // Quelqu'un arrive ou recharge la page : le dessinateur lui renvoie le dessin.
+  onHello(v) {
+    const g = v.g;
+    if (!g || g.phase !== 'draw' || g.order[g.turn] !== v.me.id || !strokes.length) return;
+    const parts = [];
+    let cur = [], pts = 0;
+    for (const s of strokes) {
+      cur.push({ id: s.id, c: s.c, w: s.w, p: s.pts });
+      pts += s.pts.length;
+      if (pts > 1500) { parts.push(cur); cur = []; pts = 0; }
+    }
+    if (cur.length) parts.push(cur);
+    const sid = Date.now();
+    parts.forEach((part, i) => setTimeout(() => v.room.fx({ t: 'sync', sid, i, part }), i * 120));
+  },
+
   onFx(v, f) {
     if (!f || f.from === v.me.id) return;
     ensureCanvas();
@@ -255,6 +271,11 @@ export default {
     else if (f.t === 'a') { const s = strokes.find((x) => x.id === f.id); if (s) { const from = s.pts.length - 1; s.pts.push(...f.p); drawStroke(s, from); } }
     else if (f.t === 'undo') { strokes = strokes.filter((x) => x.id !== f.id); redraw(); }
     else if (f.t === 'clear') clearAll();
+    else if (f.t === 'sync') {
+      if (f.i === 0) strokes = [];
+      for (const x of f.part) if (!strokes.some((s) => s.id === x.id)) strokes.push({ id: x.id, c: x.c, w: x.w, pts: x.p });
+      redraw();
+    }
   },
 };
 

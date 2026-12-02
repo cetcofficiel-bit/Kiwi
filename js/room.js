@@ -44,14 +44,14 @@ export class Room {
     ch.on('presence', { event: 'leave' }, ({ leftPresences }) => leftPresences.forEach((p) => this.emit('left', p)));
     ch.on('broadcast', { event: 'state' }, ({ payload }) => this._recvState(payload));
     ch.on('broadcast', { event: 'act' }, ({ payload }) => { if (this.isHost) this._handle(payload.from, payload.type, payload.data); });
-    ch.on('broadcast', { event: 'hello' }, () => { if (this.isHost && this.state) this._send(); });
+    ch.on('broadcast', { event: 'hello' }, ({ payload }) => { if (this.isHost && this.state) this._send(); this.emit('hello', payload); });
     ch.on('broadcast', { event: 'fx' }, ({ payload }) => this.emit('fx', payload));
     ch.subscribe(async (status) => {
       if (status === 'SUBSCRIBED') {
         this.status = 'online';
         this.connectedAt = Date.now();
-        await ch.track({ id: this.me.id, name: this.me.name, color: this.me.color, face: this.me.face, joinedAt: this.joinedAt });
-        ch.send({ type: 'broadcast', event: 'hello', payload: { from: this.me.id } });
+        await ch.track(this._meta());
+        this._hello();
         setTimeout(() => this._maybeInit(), 1400);
       } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
         this.status = status === 'CLOSED' ? 'closed' : 'offline';
@@ -59,10 +59,54 @@ export class Room {
       this.emit('status', this.status);
     });
     this._timer = setInterval(() => this._tick(), 250);
+    // Onglet caché pendant une partie (téléphone en veille, autre appli…) :
+    // le navigateur ralentit ou gèle la page, donc l'hôte passe la main.
+    this._onVis = () => {
+      clearTimeout(this._awayT);
+      if (document.hidden) {
+        this._awayT = setTimeout(() => { if (document.hidden && this._busy()) this._setAway(true); }, 2500);
+      } else this._setAway(false);
+    };
+    document.addEventListener('visibilitychange', this._onVis);
+    window.addEventListener('pagehide', this._onVis);
+  }
+
+  _meta() {
+    return { id: this.me.id, name: this.me.name, color: this.me.color, face: this.me.face, joinedAt: this.joinedAt, away: !!this.away };
+  }
+
+  _busy() { return this.state?.phase === 'game' || this.state?.phase === 'starting'; }
+
+  _setAway(v) {
+    if (!!this.away === v) return;
+    this.away = v;
+    if (this.ch && this.status === 'online') this.ch.track(this._meta());
+    this._elect();
+    this.emit('players', this.players);
+  }
+
+  _hello() {
+    this._lastHello = Date.now();
+    this.ch?.send({ type: 'broadcast', event: 'hello', payload: { from: this.me.id } });
+  }
+
+  // L'hôte reste le même tant qu'il est là et actif (il est noté dans l'état).
+  // Sinon, le premier joueur actif arrivé reprend la main avec le dernier état connu.
+  _elect() {
+    const prev = this.hostId;
+    const active = (p) => !(p.id === this.me.id ? this.away : p.away);
+    const cur = this.state?.host;
+    const curP = cur && this.players.find((p) => p.id === cur);
+    this.hostId = curP && active(curP) ? cur : (this.players.find(active) || this.players[0])?.id || null;
+    if (this.isHost && this.state && this.state.host !== this.me.id) { this.state.host = this.me.id; this._commit(); }
+    if (prev && prev !== this.hostId && this.isHost) this.emit('host');
   }
 
   leave() {
     clearInterval(this._timer);
+    clearTimeout(this._awayT);
+    document.removeEventListener('visibilitychange', this._onVis);
+    window.removeEventListener('pagehide', this._onVis);
     if (this.ch) { try { this.ch.untrack(); } catch { /* déjà fermé */ } sb.removeChannel(this.ch); }
     this.ch = null;
     this.listeners = {};
@@ -74,14 +118,13 @@ export class Room {
     const list = Object.values(raw).map((metas) => metas[0]).filter(Boolean);
     list.sort((a, b) => a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1));
     const prevIds = this.players.map((p) => p.id);
-    this.players = list.map(({ id, name, color, face, joinedAt }) => ({ id, name, color, face, joinedAt }));
+    this.players = list.map(({ id, name, color, face, joinedAt, away }) => ({ id, name, color, face, joinedAt, away: !!away }));
     // délai de grâce : un joueur qui perd la connexion quelques secondes reste dans la partie
     this.leftAt = this.leftAt || {};
     const now = Date.now();
     for (const id of prevIds) if (!this.players.some((p) => p.id === id)) this.leftAt[id] = now;
     for (const p of this.players) delete this.leftAt[p.id];
-    const prevHost = this.hostId;
-    this.hostId = this.players[0]?.id || null;
+    this._elect();
     if (this.isHost && this.state) {
       // mémorise les joueurs (pour afficher ceux qui sont partis)
       this.state.known = this.state.known || {};
@@ -90,7 +133,6 @@ export class Room {
       if (this.state.phase === 'game' && g?.playersChanged) g.playersChanged(this._ctx());
       this._commit();
     }
-    if (prevHost && prevHost !== this.hostId && this.isHost) this.emit('host');
     this.emit('players', this.players);
   }
 
@@ -111,7 +153,7 @@ export class Room {
     for (const g of GAME_LIST) settings[g.id] = Object.fromEntries((g.settings || []).map((s) => [s.key, s.def]));
     this.state = {
       createdAt: Date.now(), v: 1, phase: 'lobby', game: this.preferredGame,
-      settings, scores: {}, g: null, results: null, matchId: null, known: {},
+      settings, scores: {}, g: null, results: null, matchId: null, known: {}, host: this.me.id,
     };
     for (const p of this.players) this.state.known[p.id] = { id: p.id, name: p.name, color: p.color, face: p.face };
     this._commit();
@@ -124,6 +166,7 @@ export class Room {
     this.offset = Date.now() - s.sentAt;
     delete s.sentAt;
     this.state = s;
+    this._elect();
     this.emit('state', s);
   }
 
@@ -218,6 +261,8 @@ export class Room {
   }
 
   _tick() {
+    // pas encore reçu l'état du salon : on redemande régulièrement
+    if (!this.state && this.ch && this.status === 'online' && !this.isHost && Date.now() - (this._lastHello || 0) > 3000) this._hello();
     if (!this.isHost || this.state?.phase !== 'game') return;
     const g = GAMES[this.state.game];
     if (g.tick && g.tick(this._ctx())) this._commit();

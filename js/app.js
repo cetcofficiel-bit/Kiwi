@@ -9,6 +9,7 @@ import join from './views/join.js';
 import profile from './views/profile.js';
 import settings from './views/settings.js';
 import roomView from './views/room.js';
+import { initPWA } from './pwa.js';
 
 const ROUTES = [
   [/^#?\/?$/, home],
@@ -133,6 +134,7 @@ function initTilt() {
 
 function boot() {
   document.documentElement.dataset.motion = store.settings.motion ? 'on' : 'off';
+  initPWA();
   initNav();
   initTilt();
   startTicker();

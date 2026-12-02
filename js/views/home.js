@@ -5,7 +5,8 @@ import { GAME_LIST, SOON } from '../games/index.js';
 import { makeCode } from '../room.js';
 import { sfx } from '../sfx.js';
 import { toast, shake } from '../fx.js';
-import { I } from '../ui.js';
+import { I, btn } from '../ui.js';
+import { pwa } from '../pwa.js';
 
 export const KIWI_SVG = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#8B5A2B"/><circle cx="50" cy="50" r="40" fill="#A8E063"/><circle cx="50" cy="50" r="30" fill="#C9F27A"/><g fill="#2B2118">' +
   Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2; return `<ellipse cx="${(50 + Math.cos(a) * 20).toFixed(1)}" cy="${(50 + Math.sin(a) * 20).toFixed(1)}" rx="2.2" ry="3.6" transform="rotate(${(i * 30 + 90)} ${(50 + Math.cos(a) * 20).toFixed(1)} ${(50 + Math.sin(a) * 20).toFixed(1)})"/>`; }).join('') +
@@ -31,6 +32,15 @@ export default {
   title: 'Jouer', nav: 'home', icon: I.play,
   mount(page) {
     const me = store.profile;
+    const installCard = () => {
+      if (pwa.installed || localStorage.getItem('kiwi.hideInstall') || !(pwa.canPrompt || (pwa.isIOS && pwa.isMobile))) return null;
+      return h('div', { class: 'install-banner glass pop' },
+        h('span', { class: 'install-ico', 'aria-hidden': 'true', html: KIWI_SVG }),
+        h('div', { class: 'grow' }, h('b', null, 'Installe Kiwi sur ton téléphone'),
+          h('p', { class: 'muted small' }, pwa.canPrompt ? 'En plein écran, comme une vraie appli.' : "Touche le bouton Partager puis « Sur l'écran d'accueil ».")),
+        pwa.canPrompt ? btn('Installer', async () => { await pwa.install(); }, { cls: 'primary' }) : null,
+        h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Masquer', onClick: (e) => { localStorage.setItem('kiwi.hideInstall', '1'); e.currentTarget.closest('.install-banner').remove(); } }, icon(I.x)));
+    };
     const join = (e) => {
       e.preventDefault();
       const inp = e.target.querySelector('input');
@@ -53,6 +63,7 @@ export default {
             h('div', { class: 'row gap-s' },
               h('input', { id: 'home-code', class: 'code-input', maxlength: '4', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', placeholder: 'ABCD', onInput: (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ''); } }),
               h('button', { class: 'btn primary', type: 'submit' }, h('span', null, 'Go')))))),
+      h('div', { class: 'install-slot' }, installCard()),
       h('div', { class: 'section-head' }, h('h2', null, 'Les jeux'), h('span', { class: 'pill' }, 'Choisis un jeu pour créer un salon')),
       h('div', { class: 'game-grid stagger' },
         GAME_LIST.map((g, i) => gameTile(g, i + 3, () => createRoom(g.id))),
@@ -61,5 +72,8 @@ export default {
         h('span', { class: 'salon-ico', 'aria-hidden': 'true', html: '<svg viewBox="0 0 64 40"><rect x="14" y="2" width="36" height="24" rx="5" fill="#1E3A2F"/><rect x="6" y="20" width="10" height="18" rx="3" fill="#5CB83F"/><rect x="48" y="20" width="10" height="18" rx="3" fill="#5CB83F"/><path d="M28 26h8l2 6H26z" fill="#1E3A2F"/></svg>' }),
         h('div', null, h('b', null, 'Mode Salon'), h('p', { class: 'muted' }, 'Une TV pour tout le monde, les téléphones en manettes. Arrive dans la prochaine version.')),
         h('span', { class: 'pill' }, 'Bientôt'))));
+    // le navigateur peut proposer l'installation un peu après le chargement
+    const off = pwa.onChange(() => { const slot = page.querySelector('.install-slot'); if (slot) { slot.textContent = ''; const c = installCard(); if (c) slot.appendChild(c); } });
+    return off;
   },
 };

@@ -34,8 +34,33 @@ export function shuffle(arr) {
   return a;
 }
 
+// Mémoire de ce qui a déjà été joué sur cet appareil (pour ne pas revoir
+// les mêmes questions / mots d'une partie à l'autre).
+const keyOf = (r) => String(r.id ?? r.question ?? r.word ?? r.civil);
+function pickFresh(table, rows, n) {
+  const k = `kiwi.seen.${table}`;
+  let seen = [];
+  try { seen = JSON.parse(localStorage.getItem(k) || '[]'); } catch { /* ignoré */ }
+  const seenSet = new Set(seen);
+  let pool = rows.filter((r) => !seenSet.has(keyOf(r)));
+  if (pool.length < n) { seen = []; pool = rows; } // tout a été vu : on repart à zéro
+  const picked = shuffle(pool).slice(0, n);
+  seen.push(...picked.map(keyOf));
+  try { localStorage.setItem(k, JSON.stringify(seen.slice(-3000))); } catch { /* ignoré */ }
+  return picked;
+}
+
+// Mélange les réponses (les réponses chiffrées restent dans l'ordre croissant).
+const num = (s) => parseFloat(String(s).replace(/\s/g, '').replace(',', '.'));
+function mixAnswers(q) {
+  const good = q.answers[q.correct];
+  const allNum = q.answers.every((a) => /^\d/.test(String(a)));
+  const answers = allNum ? [...q.answers].sort((a, b) => num(a) - num(b)) : shuffle(q.answers);
+  return { category: q.category, question: q.question, answers, correct: answers.indexOf(good) };
+}
+
 export const content = {
-  quiz: async (n) => shuffle(await load('quiz_questions')).slice(0, n).map(({ category, question, answers, correct }) => ({ category, question, answers, correct })),
-  pair: async () => { const p = shuffle(await load('word_pairs'))[0]; return Math.random() < 0.5 ? p : { civil: p.undercover, undercover: p.civil }; },
-  words: async (n) => shuffle(await load('draw_words')).slice(0, n).map((w) => w.word),
+  quiz: async (n) => pickFresh('quiz', await load('quiz_questions'), n).map(mixAnswers),
+  pair: async () => { const p = pickFresh('pairs', await load('word_pairs'), 1)[0]; return Math.random() < 0.5 ? p : { civil: p.undercover, undercover: p.civil }; },
+  words: async (n) => pickFresh('words', await load('draw_words'), n).map((w) => w.word),
 };

@@ -18,6 +18,7 @@ export default {
     const me = store.profile;
     const room = new Room(code, me);
     currentRoom = room;
+    if (location.hostname === 'localhost') window.__kiwiRoom = room; // aide aux tests en local
     let raf = 0;
     let lastMatch = null;
     let lastPhase = null;
@@ -55,7 +56,7 @@ export default {
       return h('div', { class: 'room-bar glass' },
         codeBlock(),
         s && s.phase !== 'lobby' && gm ? h('span', { class: 'pill game-pill', style: { '--c': gm.color } }, gm.name) : null,
-        h('div', { class: 'bar-players', 'aria-label': 'Joueurs' }, room.players.map((p) => h('span', { class: 'bar-av', 'data-key': `ba-${p.id}`, 'data-pid': p.id, title: p.name },
+        h('div', { class: 'bar-players', 'aria-label': 'Joueurs' }, room.players.map((p) => h('span', { class: `bar-av ${p.away ? 'away' : ''}`, 'data-key': `ba-${p.id}`, 'data-pid': p.id, title: p.away ? `${p.name} (absent)` : p.name },
           avatar(p, 40), p.id === room.hostId ? icon(I.crown, 'crown') : null))),
         h('span', { class: 'grow' }),
         h('div', { class: 'emotes', 'aria-label': 'Réactions' }, EMOTES.slice(0, 4).map((e) => h('button', { class: 'emote', type: 'button', onClick: () => { room.fx({ t: 'emote', e }, true); buzz(10); } }, e))),
@@ -168,6 +169,7 @@ export default {
       .on('joined', (p) => { sfx.pop(); toast(`${p.name} a rejoint le salon`); })
       .on('left', (p) => { sfx.leave(); toast(`${p.name} a quitté le salon`); })
       .on('host', () => toast("Tu es maintenant l'hôte du salon"))
+      .on('hello', () => { if (room.state?.phase === 'game') GAMES[room.state.game].onHello?.(v); })
       .on('fx', (f) => {
         if (f.t === 'emote') {
           sfx.emote();

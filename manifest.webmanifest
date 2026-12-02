@@ -1,0 +1,19 @@
+{
+  "name": "Kiwi · Jeux entre potes",
+  "short_name": "Kiwi",
+  "description": "Des jeux à plusieurs dans le navigateur : quiz, Undercover, dessin, duels…",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#DDF6E6",
+  "theme_color": "#DDF6E6",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/kiwi.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
