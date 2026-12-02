@@ -78,7 +78,7 @@ export default {
     };
     const status = g.phase === 'over'
       ? (g.winner != null ? `${P(g.p[g.winner]).name} gagne la manche !` : 'Match nul !')
-      : myTurn ? 'À toi de jouer !' : myIdx < 0 ? 'Tu regardes le duel' : `Au tour de ${P(g.p[g.turn]).name}…`;
+      : myTurn ? 'À toi de jouer !' : myIdx < 0 && !v.tv ? 'Tu regardes le duel' : `Au tour de ${P(g.p[g.turn]).name}…`;
 
     return h('div', { class: 'c4', 'data-key': `c4-${g.game}` },
       h('div', { class: 'quiz-head' }, h('span', { class: 'pill dark' }, `Manche ${g.game + 1}`), h('span', { class: `pill ${myTurn ? 'ok' : ''}` }, status)),

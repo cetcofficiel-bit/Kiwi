@@ -8,7 +8,9 @@ import home, { KIWI_SVG } from './views/home.js';
 import join from './views/join.js';
 import profile from './views/profile.js';
 import settings from './views/settings.js';
-import roomView from './views/room.js';
+import roomView, { currentRoom, leaveGuard } from './views/room.js';
+import { makeCode } from './room.js';
+import { confirmBox } from './ui.js';
 import { initPWA } from './pwa.js';
 
 const ROUTES = [
@@ -17,6 +19,7 @@ const ROUTES = [
   [/^#\/profile$/, profile],
   [/^#\/settings$/, settings],
   [/^#\/r\/([A-Za-z]{4})(?:\/(\w+))?$/, roomView, (m) => ({ code: m[1].toUpperCase(), game: m[2] })],
+  [/^#\/tv\/([A-Za-z]{4})$/, roomView, (m) => ({ code: m[1].toUpperCase(), tv: true })],
 ];
 
 const NAV = [
@@ -28,6 +31,8 @@ const NAV = [
 
 let cleanup = null;
 let current = null;
+let currentHash = null;
+let restoring = false;
 
 function shell() {
   const me = store.profile;
@@ -77,8 +82,17 @@ function match(hash) {
 
 async function route() {
   const hash = location.hash || '#/';
+  if (restoring) { restoring = false; return; }
+  // "#/tv" seul : on crée un salon pour cet écran
+  if (/^#\/tv\/?$/.test(hash)) { location.replace(`#/tv/${makeCode()}`); return; }
+  // Retour arrière (geste Android, bouton Précédent…) en pleine partie : on demande avant de quitter
+  if (current === roomView && hash !== currentHash && !leaveGuard.ok && ['game', 'intro'].includes(currentRoom?.state?.phase)) {
+    const ok = await confirmBox('Quitter la partie ?', 'La partie continuera sans toi.', 'Quitter');
+    if (!ok) { restoring = true; location.hash = currentHash; return; }
+  }
+  leaveGuard.ok = false;
   let { view, params } = match(hash);
-  if (!store.profile && view !== profile) { params = { next: hash }; view = profile; }
+  if (!store.profile && view !== profile && !params.tv) { params = { next: hash }; view = profile; }
   if (!$('.shell')) shell();
   // rafraîchit l'avatar du menu si le profil a changé
   const av = $('.av-ico');
@@ -96,9 +110,11 @@ async function route() {
   const page = h('div', { class: `page page-${view.nav}` });
   el.appendChild(page);
   current = view;
+  currentHash = hash;
+  document.body.classList.toggle('tv-page', !!params.tv);
   cleanup = view.mount(page, params) || null;
 
-  $('#tb-title').textContent = view === roomView ? `Salon ${params.code}` : view.title;
+  $('#tb-title').textContent = params.tv ? `Écran du salon ${params.code}` : view === roomView ? `Salon ${params.code}` : view.title;
   $('#tb-ico').innerHTML = view.icon || '';
   document.body.classList.toggle('in-room', view === roomView);
   document.title = view === roomView ? `Salon ${params.code} · Kiwi` : `${view.title} · Kiwi`;
@@ -145,6 +161,12 @@ function boot() {
     if ((location.hash || '#/') !== '#/') location.hash = '#/';
   });
   window.addEventListener('kiwi:input', updateHints);
+  // Sur téléphone : le champ où l'on tape reste visible au-dessus du clavier
+  document.addEventListener('focusin', (e) => {
+    const t = e.target;
+    if (inputMode() !== 'touch' || !t.matches?.('input:not([type=range]), textarea')) return;
+    setTimeout(() => t.scrollIntoView({ block: 'center', behavior: 'smooth' }), 320);
+  });
   window.addEventListener('hashchange', route);
   window.addEventListener('online', tickClock);
   window.addEventListener('offline', tickClock);

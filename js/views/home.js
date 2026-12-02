@@ -61,7 +61,7 @@ export default {
           h('form', { class: 'hero-card joinc', style: { '--i': 2 }, onSubmit: join },
             h('label', { for: 'home-code' }, h('b', null, 'Rejoindre'), h('small', null, 'Entre le code du salon')),
             h('div', { class: 'row gap-s' },
-              h('input', { id: 'home-code', class: 'code-input', maxlength: '4', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', placeholder: 'ABCD', onInput: (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ''); } }),
+              h('input', { id: 'home-code', class: 'code-input', maxlength: '4', autocomplete: 'off', autocapitalize: 'characters', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'go', placeholder: 'ABCD', onInput: (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ''); } }),
               h('button', { class: 'btn primary', type: 'submit' }, h('span', null, 'Go')))))),
       h('div', { class: 'install-slot' }, installCard()),
       h('div', { class: 'section-head' }, h('h2', null, 'Les jeux'), h('span', { class: 'pill' }, 'Choisis un jeu pour créer un salon')),
@@ -70,8 +70,8 @@ export default {
         SOON.map((g, i) => gameTile(g, i + 3 + GAME_LIST.length, null, { soon: true }))),
       h('div', { class: 'salon-banner glass' },
         h('span', { class: 'salon-ico', 'aria-hidden': 'true', html: '<svg viewBox="0 0 64 40"><rect x="14" y="2" width="36" height="24" rx="5" fill="#1E3A2F"/><rect x="6" y="20" width="10" height="18" rx="3" fill="#5CB83F"/><rect x="48" y="20" width="10" height="18" rx="3" fill="#5CB83F"/><path d="M28 26h8l2 6H26z" fill="#1E3A2F"/></svg>' }),
-        h('div', null, h('b', null, 'Mode Salon'), h('p', { class: 'muted' }, 'Une TV pour tout le monde, les téléphones en manettes. Arrive dans la prochaine version.')),
-        h('span', { class: 'pill' }, 'Bientôt'))));
+        h('div', { class: 'grow' }, h('b', null, 'Mode Salon'), h('p', { class: 'muted' }, 'Ouvre Kiwi sur la TV ou un PC : le jeu s\'affiche en grand et vos téléphones deviennent les manettes.')),
+        btn('Ouvrir sur cet écran', () => { location.hash = `#/tv/${makeCode()}`; }, { cls: 'primary', ico: I.tv }))));
     // le navigateur peut proposer l'installation un peu après le chargement
     const off = pwa.onChange(() => { const slot = page.querySelector('.install-slot'); if (slot) { slot.textContent = ''; const c = installCard(); if (c) slot.appendChild(c); } });
     return off;

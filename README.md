@@ -2,7 +2,9 @@
 
 Site de jeux multijoueurs dans le navigateur (PC et mobile), sans compte ni installation.
 
-**V1 — mode « Chacun son écran »** : un joueur crée un salon, les autres le rejoignent avec un code à 4 lettres (ou un lien).
+Deux façons de jouer :
+- **Chacun son écran** : un joueur crée un salon, les autres le rejoignent avec un code à 4 lettres (ou un lien).
+- **Mode Salon** : on ouvre Kiwi sur une TV ou un PC (« Ouvrir sur cet écran », adresse `#/tv`). L'écran affiche un QR code et le jeu en grand ; les téléphones deviennent des manettes. Le premier joueur arrivé (couronne) peut choisir le jeu et lancer depuis son téléphone. Si l'écran se ferme, la partie continue sur les téléphones.
 
 | Jeu | Joueurs | Principe |
 |---|---|---|
@@ -11,7 +13,7 @@ Site de jeux multijoueurs dans le navigateur (PC et mobile), sans compte ni inst
 | Gribouille | 2 à 10 | Un joueur dessine, les autres devinent |
 | 4 à la suite | 2 + public | Duel de jetons, les autres regardent |
 
-À venir : Loup-Garou, Carte Folle, Blind Test, **mode Salon** (TV + téléphones manettes).
+À venir : Loup-Garou, Carte Folle, Blind Test.
 
 ## Comment ça marche
 
@@ -22,6 +24,7 @@ Site de jeux multijoueurs dans le navigateur (PC et mobile), sans compte ni inst
 - Si l'hôte met son téléphone en veille ou change d'appli pendant une partie, il passe la main au joueur suivant (l'hôte est noté dans l'état partagé).
 - **Ambiance** : compte à rebours 3-2-1 au lancement de chaque partie (le contenu se charge pendant ce temps), bandeaux animés entre les phases (`splash()` dans chaque jeu).
 - **Championnat de la soirée** : chaque partie rapporte 10 / 7 / 5 / 3 points aux 4 premiers et 1 point aux autres participants ; classement cumulé dans le salon, remise à zéro par l'hôte.
+- **Mobile** : l'écran ne se met pas en veille dans un salon (Wake Lock), le geste « retour » demande confirmation pendant une partie, bouton Lancer toujours accessible en bas.
 - Navigation façon console : flèches / manette, `Entrée`/`A` valider, `Échap`/`B` retour.
 - **Appli installable** (PWA) : `manifest.webmanifest` + `sw.js`. Après une modification des fichiers du site, augmenter `VERSION` dans `sw.js` (et ajouter les nouveaux fichiers à la liste `SHELL`).
 - Contenu : 330 questions, 85 paires Undercover, 126 mots à dessiner. Chaque appareil retient ce qu'il a déjà joué pour éviter les répétitions ; l'ordre des réponses du quiz est mélangé à chaque partie.

@@ -91,13 +91,15 @@ export default {
         h('span', { class: 'pill' }, g.q.category),
         h('span', { class: 'grow' }),
         reveal ? h('span', { class: 'pill ok' }, 'Réponse !') : timer(room, g.deadline, g.time)),
-      h('div', { class: 'question glass', 'data-key': `q-${g.i}` }, h('h2', null, g.q.question)),
+      v.salon && !v.tv
+        ? h('div', { class: 'pad-hint glass', 'data-key': `q-${g.i}` }, icon(I.tv), h('span', null, "La question est sur l'écran"))
+        : h('div', { class: 'question glass', 'data-key': `q-${g.i}` }, h('h2', null, g.q.question)),
       h('div', { class: 'answers' },
         g.q.answers.map((a, i) => {
           const state = reveal ? (i === g.correct ? 'right' : mine?.c === i ? 'wrongpick' : 'dim') : mine ? (mine.c === i ? 'picked' : 'dim') : '';
           return h('button', {
             class: `answer ${state}`, type: 'button', 'data-key': `a-${g.i}-${i}`, style: { '--c': COLORS[i], '--i': i },
-            disabled: !!mine || reveal, 'aria-label': `Réponse ${i + 1} : ${a}`,
+            disabled: !!mine || reveal || v.tv, 'aria-label': `Réponse ${i + 1} : ${a}`,
             onClick: () => { sfx.select(); buzz(20); v.act('answer', i); },
           },
           h('span', { class: 'answer-shape', 'aria-hidden': 'true', html: SHAPES[i] }),
@@ -109,7 +111,7 @@ export default {
           ? h('div', { class: 'gains' }, v.players.map((p) => h('div', { class: `gain ${g.gained[p.id] ? 'up' : ''}`, 'data-key': `g-${p.id}` },
             avatar(p, 40), h('b', null, g.gained[p.id] ? `+${g.gained[p.id]}` : '0'), h('span', null, `${v.s.scores[p.id] || 0} pts`))))
           : h('div', { class: 'who-answered' },
-            h('span', { class: 'muted' }, mine ? 'Réponse envoyée ! On attend les autres…' : 'Touche une réponse'),
+            h('span', { class: 'muted' }, v.tv ? 'Répondez sur vos téléphones !' : mine ? 'Réponse envoyée ! On attend les autres…' : 'Touche une réponse'),
             h('div', { class: 'row gap-s' }, v.players.map((p) => h('span', { class: `mini ${answered.includes(p.id) ? 'done' : ''}`, 'data-key': `m-${p.id}`, title: p.name }, avatar(p, 34), answered.includes(p.id) ? icon(I.check, 'mini-check') : null))))));
   },
 
@@ -127,7 +129,8 @@ export default {
     if (g.phase === 'q') sfx.whoosh();
     if (g.phase === 'reveal') {
       const mine = g.answers[v.me.id];
-      if (mine && mine.c === g.correct) { sfx.correct(); buzz([20, 40, 20]); } else { sfx.wrong(); buzz(120); shake(root.querySelector('.answer.wrongpick') || root.querySelector('.question')); }
+      if (v.tv) sfx.correct();
+      else if (mine && mine.c === g.correct) { sfx.correct(); buzz([20, 40, 20]); } else { sfx.wrong(); buzz(120); shake(root.querySelector('.answer.wrongpick') || root.querySelector('.question')); }
     }
   },
 };

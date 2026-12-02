@@ -4,6 +4,8 @@
 //   diffuse l'état complet ("state") à chaque changement ;
 // - les autres envoient leurs actions ("act") à l'hôte ;
 // - si l'hôte part, le suivant reprend automatiquement avec le dernier état.
+// Mode Salon : un "écran" (TV/PC) rejoint le salon sans être joueur. Il devient
+// l'hôte en priorité et affiche le jeu en grand ; les téléphones servent de manettes.
 import { sb } from './supa.js';
 import { GAMES, GAME_LIST } from './games/index.js';
 import { MAX_PLAYERS } from './config.js';
@@ -15,6 +17,7 @@ export class Room {
     this.code = code;
     this.me = me;
     this.players = [];
+    this.screens = [];
     this.state = null;
     this.hostId = null;
     this.offset = 0;
@@ -29,6 +32,12 @@ export class Room {
   emit(type, data) { (this.listeners[type] || []).forEach((fn) => fn(data)); }
 
   get isHost() { return this.hostId === this.me.id; }
+  get isScreen() { return this.me.role === 'screen'; }
+  // Le mode Salon est actif dès qu'un écran est connecté au salon.
+  get salon() { return this.screens.length > 0 || this.isScreen; }
+  // Premier joueur arrivé : en mode Salon, il peut piloter depuis son téléphone.
+  get vipId() { return this.players[0]?.id || null; }
+  canLead(id = this.me.id) { return id === this.hostId || (this.salon && id === this.vipId); }
   byId(id) { return this.players.find((p) => p.id === id) || this.state?.known?.[id] || null; }
   remaining(hostTs) { return hostTs + this.offset - Date.now(); }
 
@@ -45,7 +54,8 @@ export class Room {
     ch.on('presence', { event: 'leave' }, ({ leftPresences }) => leftPresences.forEach((p) => this.emit('left', p)));
     ch.on('broadcast', { event: 'state' }, ({ payload }) => this._recvState(payload));
     ch.on('broadcast', { event: 'act' }, ({ payload }) => { if (this.isHost) this._handle(payload.from, payload.type, payload.data); });
-    ch.on('broadcast', { event: 'hello' }, ({ payload }) => { if (this.isHost && this.state) this._send(); this.emit('hello', payload); });
+    // un nouveau venu demande l'état : l'hôte (ou l'ancien hôte, si un écran vient d'arriver) le renvoie
+    ch.on('broadcast', { event: 'hello' }, ({ payload }) => { if (this.state && (this.isHost || this.state.host === this.me.id)) this._send(); this.emit('hello', payload); });
     ch.on('broadcast', { event: 'fx' }, ({ payload }) => this.emit('fx', payload));
     ch.subscribe(async (status) => {
       if (status === 'SUBSCRIBED') {
@@ -73,7 +83,7 @@ export class Room {
   }
 
   _meta() {
-    return { id: this.me.id, name: this.me.name, color: this.me.color, face: this.me.face, joinedAt: this.joinedAt, away: !!this.away };
+    return { id: this.me.id, name: this.me.name, color: this.me.color, face: this.me.face, joinedAt: this.joinedAt, away: !!this.away, role: this.me.role || 'player' };
   }
 
   _busy() { return this.state?.phase === 'game' || this.state?.phase === 'intro'; }
@@ -96,9 +106,13 @@ export class Room {
   _elect() {
     const prev = this.hostId;
     const active = (p) => !(p.id === this.me.id ? this.away : p.away);
+    const cands = [...this.screens, ...this.players]; // un écran TV est l'hôte idéal (toujours allumé)
     const cur = this.state?.host;
-    const curP = cur && this.players.find((p) => p.id === cur);
-    this.hostId = curP && active(curP) ? cur : (this.players.find(active) || this.players[0])?.id || null;
+    const curP = cur && cands.find((p) => p.id === cur);
+    const screenFree = this.screens.find(active);
+    // un écran qui arrive récupère la main tant qu'aucune partie n'est en cours
+    if (screenFree && curP && curP.role !== 'screen' && !this._busy()) this.hostId = screenFree.id;
+    else this.hostId = curP && active(curP) ? cur : (cands.find(active) || cands[0])?.id || null;
     if (this.isHost && this.state && this.state.host !== this.me.id) { this.state.host = this.me.id; this._commit(); }
     if (prev && prev !== this.hostId && this.isHost) this.emit('host');
   }
@@ -119,7 +133,9 @@ export class Room {
     const list = Object.values(raw).map((metas) => metas[0]).filter(Boolean);
     list.sort((a, b) => a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1));
     const prevIds = this.players.map((p) => p.id);
-    this.players = list.map(({ id, name, color, face, joinedAt, away }) => ({ id, name, color, face, joinedAt, away: !!away }));
+    const all = list.map(({ id, name, color, face, joinedAt, away, role }) => ({ id, name, color, face, joinedAt, away: !!away, role: role || 'player' }));
+    this.players = all.filter((p) => p.role !== 'screen');
+    this.screens = all.filter((p) => p.role === 'screen');
     // délai de grâce : un joueur qui perd la connexion quelques secondes reste dans la partie
     this.leftAt = this.leftAt || {};
     const now = Date.now();
@@ -144,6 +160,7 @@ export class Room {
   }
 
   get full() {
+    if (this.isScreen) return false;
     const i = this.players.findIndex((p) => p.id === this.me.id);
     return i >= MAX_PLAYERS;
   }
@@ -211,7 +228,7 @@ export class Room {
   async _handle(from, type, data) {
     const s = this.state;
     if (!s) return;
-    const fromHost = from === this.hostId;
+    const fromHost = this.canLead(from);
     const playing = s.phase === 'game' || s.phase === 'intro';
     switch (type) {
       case 'pickGame':

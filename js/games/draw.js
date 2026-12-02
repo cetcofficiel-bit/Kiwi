@@ -179,7 +179,7 @@ export default {
     const hintRow = h('div', { class: 'hint-row', 'aria-live': 'polite' },
       isDrawer ? h('span', { class: 'hint-label' }, 'Dessine : ', h('b', null, word))
         : g.phase === 'end' ? h('span', { class: 'hint-label' }, "C'était : ", h('b', null, unpack(g.word)))
-          : h('span', { class: 'hint-letters' }, [...g.hint].map((ch, i) => h('span', { class: ch === '_' ? 'blank' : ch === ' ' ? 'space' : 'letter', 'data-key': `h-${i}-${ch}` }, ch === '_' ? '' : ch))));
+          : h('span', { class: 'hint-letters', 'aria-label': `Mot de ${g.hint.replace(/[^_\p{L}\d]/gu, '').length} lettres` }, [...g.hint].map((ch, i) => h('span', { class: ch === '_' ? 'blank' : ch === ' ' ? 'space' : 'letter', 'data-key': `h-${i}-${ch}` }, ch === '_' ? '' : ch))));
 
     const tools = isDrawer && g.phase === 'draw' ? h('div', { class: 'tools' },
       h('div', { class: 'row gap-s wrap' }, PALETTE.map((c) => h('button', {
@@ -195,21 +195,22 @@ export default {
         } }, icon(I.undo)),
         h('button', { class: 'tool-btn', type: 'button', 'aria-label': 'Tout effacer', onClick: () => { clearAll(); v.room.fx({ t: 'clear' }); sfx.leave(); } }, icon(I.trash)))) : null;
 
-    const board = h('div', { class: 'board-col' }, hintRow,
-      h('div', { class: `canvas-slot ${canDraw ? 'can-draw' : ''}`, 'data-keep': '1' }),
-      tools,
-      g.phase === 'end' ? h('div', { class: 'end-banner pop' }, g.endWhy || `${Object.keys(g.guessed).length} joueur(s) ont trouvé`) : null);
-
-    const guessForm = !isDrawer && g.phase === 'draw'
+    const guessForm = !isDrawer && !v.tv && g.phase === 'draw'
       ? (found ? h('p', { class: 'found-msg pop' }, icon(I.check), ' Trouvé ! +', String(g.guessed[me.id]))
         : h('form', { class: 'guess-form', onSubmit: (e) => {
           e.preventDefault();
           const inp = e.target.querySelector('input');
           const t = inp.value.trim(); if (!t) return;
           v.act('guess', t); inp.value = '';
-        } }, h('input', { id: 'guess-in', placeholder: 'Ta réponse…', autocomplete: 'off', maxlength: '40', 'data-autofocus': '1', 'aria-label': 'Ta réponse' }),
+        } }, h('input', { id: 'guess-in', placeholder: 'Ta réponse…', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'send', maxlength: '40', 'data-autofocus': '1', 'aria-label': 'Ta réponse' }),
         h('button', { class: 'btn primary', type: 'submit', 'aria-label': 'Envoyer' }, icon(I.send))))
       : null;
+
+    const board = h('div', { class: 'board-col' }, hintRow,
+      h('div', { class: `canvas-slot ${canDraw ? 'can-draw' : ''}`, 'data-keep': '1' }),
+      tools,
+      guessForm,
+      g.phase === 'end' ? h('div', { class: 'end-banner pop' }, g.endWhy || `${Object.keys(g.guessed).length} joueur(s) ont trouvé`) : null);
 
     const side = h('div', { class: 'side-col glass' },
       h('div', { class: 'scores' }, [...v.players].sort((a, b) => (v.s.scores[b.id] || 0) - (v.s.scores[a.id] || 0)).map((p) => h('div', {
@@ -221,10 +222,9 @@ export default {
         if (m.kind === 'close') return h('div', { class: 'msg close', 'data-key': `c-${m.k}` }, h('b', null, p.name), ' est tout proche !');
         if (m.kind === 'sys') return h('div', { class: 'msg sys', 'data-key': `c-${m.k}` }, `C'est au tour de ${p.name} de dessiner`);
         return h('div', { class: 'msg', 'data-key': `c-${m.k}` }, h('b', null, `${p.name} `), m.txt);
-      })),
-      guessForm);
+      })));
 
-    return h('div', { class: 'draw', 'data-key': `dr-play-${g.turn}` }, head, h('div', { class: 'draw-layout' }, board, side));
+    return h('div', { class: `draw ${isDrawer ? 'is-drawer' : ''}`, 'data-key': `dr-play-${g.turn}` }, head, h('div', { class: 'draw-layout' }, board, side));
   },
 
   splash(v) {

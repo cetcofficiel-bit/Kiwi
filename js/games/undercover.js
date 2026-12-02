@@ -101,10 +101,14 @@ export default {
     const P = (id) => v.byId(id) || { id, name: '???' };
 
     const wordPill = inGame ? h('button', { class: 'pill word-pill', type: 'button', onClick: () => { showWord = !showWord; sfx.tick(); v.rerender(); } },
-      icon(I.eye), showWord ? `Ton mot : ${myWord}` : 'Voir mon mot') : h('span', { class: 'pill' }, 'Spectateur');
+      icon(I.eye), showWord ? `Ton mot : ${myWord}` : 'Voir mon mot') : v.tv ? null : h('span', { class: 'pill' }, 'Spectateur');
 
     if (g.phase === 'reveal') {
-      if (!inGame) return h('div', { class: 'center-stage', 'data-key': 'uc-wait' }, h('h2', { class: 'stage-title' }, 'Distribution des mots…'));
+      if (!inGame) {
+        return h('div', { class: 'center-stage', 'data-key': 'uc-wait' }, h('span', { class: 'uc-mask big', 'aria-hidden': 'true', html: this.icon }),
+          h('h2', { class: 'stage-title' }, 'Regardez votre mot sur votre téléphone'),
+          h('p', { class: 'muted' }, `Prêts : ${Object.keys(g.ready).length} / ${g.alive.length}`));
+      }
       return h('div', { class: 'uc center-stage', 'data-key': 'uc-reveal' },
         h('p', { class: 'eyebrow' }, 'Ton mot secret'),
         h('button', { class: `flip ${revealed ? 'on' : ''}`, type: 'button', 'aria-pressed': revealed ? 'true' : 'false', 'data-autofocus': '1',
@@ -156,7 +160,7 @@ export default {
         myTurn
           ? h('form', { class: 'clue-form glass pop', onSubmit: send, 'data-key': 'myturn' },
             h('label', { for: 'clue-in' }, 'À toi ! Donne un indice en un mot'),
-            h('div', { class: 'row gap' }, h('input', { id: 'clue-in', maxlength: '24', autocomplete: 'off', placeholder: 'Ton indice…', 'data-autofocus': '1' }),
+            h('div', { class: 'row gap' }, h('input', { id: 'clue-in', maxlength: '24', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'send', placeholder: 'Ton indice…', 'data-autofocus': '1' }),
               h('button', { class: 'btn primary', type: 'submit', 'aria-label': 'Envoyer' }, icon(I.send), h('span', null, 'Envoyer'))))
           : h('div', { class: 'turn-banner glass', 'data-key': 'turn-other' }, avatar(P(curId), 44), h('b', null, `${P(curId).name} réfléchit…`)),
         clueBoard);
@@ -167,7 +171,7 @@ export default {
     const voted = g.votes[me.id];
     return h('div', { class: 'uc', 'data-key': 'uc-vote' },
       h('div', { class: 'quiz-head' }, h('span', { class: 'pill dark' }, `Manche ${g.round} · Vote`), wordPill, h('span', { class: 'grow' }), timer(room, g.deadline, VOTE_MS)),
-      h('h2', { class: 'stage-title left' }, canVote ? "Qui est l'undercover ?" : 'Les survivants votent…'),
+      h('h2', { class: 'stage-title left' }, v.tv ? 'Votez sur vos téléphones !' : canVote ? "Qui est l'undercover ?" : 'Les survivants votent…'),
       h('div', { class: 'vote-grid' },
         g.alive.map((id, i) => {
           const p = P(id);
