@@ -292,6 +292,8 @@ export default {
       const gm = GAMES[s.game];
       // on n'annonce rien de ce qui s'est passé avant notre arrivée
       if (!primed) { primed = true; lastSplash = s.phase === 'game' ? (gm.splash?.(v)?.key ?? null) : null; if (s.phase === 'results') lastMatch = s.matchId; if (s.phase === 'intro') lastIntro = s.matchId; }
+      // un jeu qui change l'ambiance (fond, sons) la rend quand la partie se termine
+      if (s.phase !== 'game') GAME_LIST.forEach((x) => x.idle?.());
       if (s.phase === 'game') {
         gm.after?.(v, root);
         const sp = gm.splash?.(v);
@@ -359,6 +361,7 @@ export default {
     window.addEventListener('popstate', onPop);
     draw();
     return () => {
+      GAME_LIST.forEach((x) => x.idle?.());
       room.leave(); currentRoom = null; cancelAnimationFrame(raf); timers.forEach(clearTimeout);
       document.querySelectorAll('.splash').forEach((x) => x.remove());
       document.removeEventListener('visibilitychange', onVisWake);
