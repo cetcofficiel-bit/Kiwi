@@ -16,14 +16,14 @@ Deux façons de jouer :
 | Pile Poil | 1 à 10 | Estimer un nombre (hauteur, année, distance…), le plus proche gagne |
 | Même Onde | 2 à 10 | Un guide donne un indice, les autres tournent l'aiguille du cadran vers la cible |
 | Loyer Mystère | 1 à 10 | Deviner le loyer d'un logement : vrais logements de la communauté, vrais loyers officiels de Singapour, ou annonces estimées (toujours signalées) |
-| Vu du Ciel | 1 à 10 | Photo aérienne d'un lieu de France (IGN) : placer son épingle sur la carte, à la GeoGuessr ; plus on est près, plus on gagne |
+| Où suis-je ? | 1 à 10 | À la GeoGuessr : lâché quelque part dans le monde dans une photo à 360°, on regarde autour, on avance dans la rue, puis on pose son épingle sur la carte. Photos Mapillary (monde, clé gratuite `MAPILLARY_TOKEN` dans `js/config.js`) ou Panoramax (sans clé, surtout la France) |
 | Luxe ou pas Luxe | 2 à 10 | Deux objets qui se ressemblent, un très cher et un pas cher : lequel est le luxe ? Avec le catalogue Kiwi ou les photos de vos propres affaires |
 | Patate Chaude | 2 à 12 | Trouver vite un mot contenant la syllabe pour refiler la patate avant qu'elle explose (mots vérifiés dans le Wiktionnaire) |
 | 4 à la suite | 2 + public | Duel de jetons, les autres regardent |
 
 À venir : Blind Test.
 
-**NumWorks (expérimental)** : une calculatrice NumWorks peut rejoindre un salon comme un joueur via la page `numworks.html` (appli `kiwi.nwa` + liaison USB/WebUSB, jeux d'origine ; pas Loyer Mystère, Vu du Ciel, Luxe ou pas Luxe ni Patate Chaude). Diagnostic : `usb-test.html`. Détails, protocole KiwiLink et procédure de test : [`numworks/README.md`](numworks/README.md).
+**NumWorks (expérimental)** : une calculatrice NumWorks peut rejoindre un salon comme un joueur via la page `numworks.html` (appli `kiwi.nwa` + liaison USB/WebUSB, jeux d'origine ; pas Loyer Mystère, Où suis-je ?, Luxe ou pas Luxe ni Patate Chaude). Diagnostic : `usb-test.html`. Détails, protocole KiwiLink et procédure de test : [`numworks/README.md`](numworks/README.md).
 
 ## Comment ça marche
 

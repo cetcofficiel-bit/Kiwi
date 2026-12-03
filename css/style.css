@@ -1416,9 +1416,29 @@ body.wolf-night .glass { background: rgba(255, 255, 255, .93); }
 .sl-credit { position: absolute; right: 0; bottom: 0; padding: 1px 6px; background: rgba(255, 255, 255, .8); font: 600 .65rem var(--font); color: var(--ink2); }
 .geo { display: flex; flex-direction: column; flex: 1; gap: 12px; }
 .geo-stage { position: relative; height: max(380px, calc(100vh - 300px)); border-radius: var(--r-xl); overflow: hidden; box-shadow: 0 6px 0 rgba(0, 0, 0, .12); }
+.geo-view { position: absolute; inset: 0; background: #1B2330; }
 .geo-view-slot { position: absolute; inset: 0; }
+.geo-walk { position: absolute; left: 14px; bottom: 32px; display: flex; gap: 8px; z-index: 1; }
+.geo-step { width: 52px; height: 52px; border-radius: 50%; border: 3px solid #fff; background: rgba(27, 35, 48, .72); color: #fff; font: 700 1.3rem/1 var(--font-d); cursor: pointer; backdrop-filter: blur(4px); transition: transform .15s var(--spring), opacity .2s; }
+.geo-step:hover:not(:disabled) { transform: scale(1.08); }
+.geo-step:disabled { opacity: .35; cursor: default; }
+.geo-step.home { width: 44px; height: 44px; align-self: center; font-size: 1.1rem; }
+.geo-credit { position: absolute; left: 8px; bottom: 6px; max-width: 45%; padding: 2px 8px; border-radius: 8px; background: rgba(0, 0, 0, .45); color: #fff; font: 600 .68rem var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 1; }
+.geo-fail { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); background: rgba(0, 0, 0, .6); color: #fff; border-radius: 14px; padding: 10px 16px; font-weight: 700; text-align: center; z-index: 1; }
+.pn { position: relative; width: 100%; height: 100%; overflow: hidden; touch-action: none; cursor: grab; outline: none; user-select: none; background: #1B2330; }
+.pn:active { cursor: grabbing; }
+.pn:focus-visible { box-shadow: inset 0 0 0 4px var(--kiwi); }
+.pn canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: none; }
+.pn[data-mode="gl"] canvas { display: block; }
+.pn-flat { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background-repeat: repeat-x; }
+.pn[data-mode="flat"] .pn-flat, .pn[data-mode="strip"] .pn-flat { display: flex; }
+.pn-flat img { max-width: 100%; max-height: 100%; transform-origin: center; pointer-events: none; }
+.pn[data-mode="strip"] .pn-flat img { display: none; }
+.pn-load { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(27, 35, 48, .35); }
+.pn.loading .pn-load { display: flex; }
+.pn-load span { width: 42px; height: 42px; border-radius: 50%; border: 5px solid rgba(255, 255, 255, .3); border-top-color: #fff; animation: spin .8s linear infinite; }
 .geo-guess { position: absolute; right: 12px; bottom: 12px; width: 300px; height: 250px; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 6px 18px rgba(0, 0, 0, .3); transition: width .25s, height .25s; z-index: 2; }
-.geo-stage.big-map .geo-guess, .geo-guess:hover, .geo-guess:focus-within { width: min(640px, 62%); height: min(480px, 80%); }
+.geo-stage.big-map .geo-guess, .geo-guess:hover { width: min(640px, 62%); height: min(480px, 80%); }
 .geo-guess-slot { flex: 1; min-height: 0; }
 .geo-guess-bar { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 8px; }
 .geo-guess-bar .btn { min-height: 40px; }
@@ -1429,8 +1449,9 @@ body.wolf-night .glass { background: rgba(255, 255, 255, .93); }
 .geo.tv .geo-stage { height: calc(100vh - 220px); }
 @media (max-width: 700px) {
   .geo-stage { height: auto; display: flex; flex-direction: column; overflow: visible; box-shadow: none; gap: 10px; }
-  .geo-view-slot { position: relative; height: 42vh; border-radius: 18px; overflow: hidden; }
-  .geo-guess, .geo-stage.big-map .geo-guess, .geo-guess:hover, .geo-guess:focus-within { position: relative; right: auto; bottom: auto; width: 100%; height: 44vh; }
+  .geo-view { position: relative; inset: auto; height: 46vh; border-radius: 18px; overflow: hidden; }
+  .geo-step { width: 46px; height: 46px; }
+  .geo-guess, .geo-stage.big-map .geo-guess, .geo-guess:hover { position: relative; right: auto; bottom: auto; width: 100%; height: 40vh; }
   .geo-expand { display: none; }
   .geo-reveal-slot { height: 46vh; }
 }

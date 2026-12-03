@@ -11,3 +11,9 @@ export const MAX_PLAYERS = 10;
 // Mets ton adresse e-mail dans CONTACT_EMAIL pour qu'elle remplace le lien GitHub.
 export const CONTACT_EMAIL = '';
 export const CONTACT_URL = 'https://github.com/cetcofficiel-bit/Kiwi/issues';
+
+// « Où suis-je ? » : clé d'application Mapillary (gratuite) pour avoir des photos du monde entier.
+// Crée une application sur https://www.mapillary.com/dashboard/developers et colle ici son
+// « Client Token » (il commence par MLY|). Cette clé est faite pour être visible dans le navigateur.
+// Sans clé, le jeu utilise Panoramax (sans clé, surtout la France).
+export const MAPILLARY_TOKEN = '';
