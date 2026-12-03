@@ -115,6 +115,11 @@ static const char* const kStrings[] = {nullptr, "NumWorks", "Kiwi Link", "KIWI-L
 enum class State : uint8_t { Idle, DataIn, LastDataIn, StatusIn, DataOut, LastDataOut, StatusOut };
 struct Setup { uint8_t bmRequestType, bRequest; uint16_t wValue, wIndex, wLength; };
 
+static SetupLog g_log[kSetupLog];
+static int g_logPos = 0;
+static SetupLog* g_cur = nullptr;
+const SetupLog& setupLog(int i) { return g_log[(g_logPos - 1 - i + 2 * kSetupLog) % kSetupLog]; }
+
 static struct {
   bool connected;
   uint8_t configuration;
@@ -211,7 +216,7 @@ static void discardUnreadData() {
 }
 
 static uint16_t writePacket(const uint8_t* data, uint16_t length) {
-  if ((DIEPTSIZ0 >> 19) & 0x3) return 0;  // un paquet attend encore d'être lu
+  if ((DIEPTSIZ0 >> 19) & 0x3) { s.stats.writeBusy++; return 0; }  // un paquet attend encore d'être lu
   DIEPTSIZ0 = (1u << 19) | length;
   setBits(DIEPCTL0, CTL_EPENA);
   setBits(DIEPCTL0, CTL_CNAK);
@@ -224,6 +229,7 @@ static uint16_t writePacket(const uint8_t* data, uint16_t length) {
 }
 
 static void stall() {
+  if (g_cur) g_cur->result = 2;
   setBits(DIEPCTL0, CTL_STALL);
   s.state = State::Idle;
   s.stats.stalls++;
@@ -352,6 +358,9 @@ static void readAndDispatchSetupPacket() {
   s.req.wIndex = raw[4] | (raw[5] << 8);
   s.req.wLength = raw[6] | (raw[7] << 8);
   s.stats.setups++;
+  g_cur = &g_log[g_logPos];
+  g_logPos = (g_logPos + 1) % kSetupLog;
+  *g_cur = SetupLog{s.req.bmRequestType, s.req.bRequest, s.req.wValue, s.req.wLength, 0};
   s.stats.lastRequest = s.req.bRequest;
   s.stats.lastRequestType = s.req.bmRequestType;
   uint16_t max = s.req.wLength < kMaxTransfer ? s.req.wLength : kMaxTransfer;
@@ -408,6 +417,8 @@ static void processOutPacket() {
     case State::StatusOut:
       readPacket(nullptr, 0);
       s.state = State::Idle;
+      s.stats.statusOut++;
+      if (g_cur && !g_cur->result) g_cur->result = 1;
       break;
     default:
       stall();
@@ -425,6 +436,7 @@ static void processInPacket() {
       break;
     case State::StatusIn:
       s.state = State::Idle;
+      if (g_cur && !g_cur->result) g_cur->result = 1;
       break;
     default:
       stall();
@@ -458,6 +470,7 @@ void poll() {
   uint32_t intsts = GINTSTS;
 
   if (intsts & GINTSTS_RXFLVL) {
+    s.stats.rxEvents++;
     uint32_t st = GRXSTSP;  // lecture = retrait de l'entrée de la FIFO
     uint32_t pktsts = (st >> 17) & 0xF;
     if (pktsts == 3 || pktsts == 4) return;  // fin de transaction OUT / SETUP : pas de données
@@ -469,6 +482,7 @@ void poll() {
   }
 
   if (DIEPINT0 & DIEPINT_XFRC) {
+    s.stats.inDone++;
     processInPacket();
     setBits(DIEPINT0, DIEPINT_XFRC);
   }

@@ -27,7 +27,13 @@ struct Stats {
   uint32_t polls, setups, resets, stalls, bytesIn, bytesOut, readsEmpty, overflow;
   uint8_t lastRequest, lastRequestType;
   uint8_t address, configuration;
+  uint32_t rxEvents, inDone, writeBusy, statusOut;
 };
+
+// Journal des dernières requêtes de l'hôte (diagnostic de l'énumération)
+struct SetupLog { uint8_t type, request; uint16_t value, length; uint8_t result; };  // result : 0 en cours, 1 ok, 2 STALL
+constexpr int kSetupLog = 8;
+const SetupLog& setupLog(int i);  // i = 0 : la plus récente
 
 // Modèle visé à la compilation : KIWI_MODEL_N0120 (défaut, contrôleur USB à 0x40040000)
 // ou KIWI_MODEL_N0110 (N0110/N0115, contrôleur à 0x50000000). Une appli compilée pour le
