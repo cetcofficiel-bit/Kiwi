@@ -25,7 +25,15 @@ Deux façons de jouer :
 
 **NumWorks (expérimental)** : une calculatrice NumWorks peut rejoindre un salon comme un joueur via la page `numworks.html` (appli `kiwi.nwa` + liaison USB/WebUSB, jeux d'origine ; pas Loyer Mystère, Où suis-je ?, Luxe ou pas Luxe ni Patate Chaude). Diagnostic : `usb-test.html`. Détails, protocole KiwiLink et procédure de test : [`numworks/README.md`](numworks/README.md).
 
-## Google Street View pour « Où suis-je ? »
+## Photos du monde entier pour « Où suis-je ? » (sans carte bancaire)
+
+1. Crée un compte gratuit sur [mapillary.com](https://www.mapillary.com) (e-mail, ou compte Facebook/Meta).
+2. Va sur [mapillary.com/dashboard/developers](https://www.mapillary.com/dashboard/developers) → « Register application » (nom : Kiwi, site : l'adresse du site ; coche seulement la lecture « Read »).
+3. Copie le **Client Token** (il commence par `MLY|`) et colle-le dans `js/config.js` : `MAPILLARY_TOKEN = 'MLY|…'`.
+
+Le jeu utilise alors la visionneuse officielle Mapillary (navigation à la Street View : flèches au sol, clic pour avancer). Sans clé : Panoramax, surtout la France.
+
+## Google Street View pour « Où suis-je ? » (option, carte bancaire demandée par Google)
 
 1. Sur [console.cloud.google.com](https://console.cloud.google.com), crée un projet, puis active **Maps JavaScript API** (menu « API et services » → « Bibliothèque »).
 2. Ajoute un compte de facturation (carte bancaire demandée par Google). Gratuit chaque mois jusqu'à 5 000 panoramas Street View et 10 000 cartes ; une partie consomme environ 1 panorama et 2 cartes par joueur (Kiwi réutilise le même panorama et les mêmes cartes pour toutes les manches).

@@ -13,11 +13,13 @@ import { Pano } from '../geo/pano.js';
 import { ZONES } from '../geo/world.js';
 import { pickSpots, openPic, placeName, hasMapillary } from '../geo/street.js';
 import { GStreet, GMap } from '../geo/gmaps.js';
+import { MlyStreet } from '../geo/mly.js';
 
 const REVEAL = 10000, MAX = 5000;
 let lastKey = '';
 let viewer = null, guessMap = null, revealMap = null;
 let gViewer = null, gGuess = null, gReveal = null; // versions Google, créées une seule fois par page (facturation)
+let mViewer = null, mBroken = false;               // visionneuse officielle Mapillary
 let draft = { key: '', at: null };
 let expanded = false;
 let curV = null;          // dernier contexte d'affichage (les cartes sont créées une seule fois)
@@ -139,30 +141,31 @@ export default {
             avatar(p, 32), h('span', { class: 'grow' }, p.name), h('span', { class: 'muted' }, fmtKm(g.dist[id])), h('b', { class: 'pp-gain' }, `+${g.gained[id] || 0}`));
         })),
         !rows.length ? h('p', { class: 'muted center' }, 'Personne n’a posé d’épingle !') : null,
-        h('p', { class: 'ly-note muted small' }, g.google ? 'Images et cartes © Google · Lieux : Nominatim (OpenStreetMap)' : `${walk.credit ? `${walk.credit} · ` : ''}Cartes © OpenStreetMap / IGN · Lieux : Nominatim (OpenStreetMap)`));
+        h('p', { class: 'ly-note muted small' }, g.google ? 'Images et cartes © Google · Lieux : Nominatim (OpenStreetMap)' : `${walk.credit ? `${walk.credit} · ` : walk.mly ? 'Images Mapillary, CC BY-SA 4.0 · ' : ''}Cartes © OpenStreetMap / IGN · Lieux : Nominatim (OpenStreetMap)`));
     }
 
     const canWalk = g.move === 'libre' && !v.tv;
     const goog = g.google;
+    const native = goog || (g.refs[g.i]?.s === 'm' && !mBroken); // visionneuse avec sa propre navigation
     return h('div', { class: `geo ${v.tv ? 'tv' : ''}`, 'data-key': 'geo' }, head,
       h('div', { class: `geo-stage ${expanded ? 'big-map' : ''}`, 'data-key': 'geo-stage' },
         h('div', { class: 'geo-view' },
           h('div', { class: 'geo-view-slot', 'data-keep': '1', 'data-key': 'geo-view-slot' }),
-          !goog && walk.failed ? h('div', { class: 'geo-fail' }, 'Cette photo ne s’affiche pas. Pose ton épingle au hasard… ou avance !') : null,
-          canWalk && goog ? h('div', { class: 'geo-walk' },
-            h('button', { class: 'geo-step home', type: 'button', 'aria-label': 'Revenir au départ', title: 'Revenir au départ', onClick: () => { sfx.tick(); gViewer?.home(); } }, '⌂')) : null,
-          canWalk && !goog ? h('div', { class: 'geo-walk' },
+          !native && walk.failed ? h('div', { class: 'geo-fail' }, 'Cette photo ne s’affiche pas. Pose ton épingle au hasard… ou avance !') : null,
+          canWalk && native ? h('div', { class: 'geo-walk' },
+            h('button', { class: 'geo-step home', type: 'button', 'aria-label': 'Revenir au départ', title: 'Revenir au départ', onClick: () => { sfx.tick(); (goog ? gViewer : mViewer)?.home(); } }, '⌂')) : null,
+          canWalk && !native ? h('div', { class: 'geo-walk' },
             h('button', { class: 'geo-step', type: 'button', disabled: !walk.pic?.prev || walk.busy, 'aria-label': 'Reculer', onClick: () => step(-1) }, '◀'),
             h('button', { class: 'geo-step home', type: 'button', disabled: !walk.steps || walk.busy, 'aria-label': 'Revenir au départ', title: 'Revenir au départ', onClick: () => step(0) }, '⌂'),
             h('button', { class: 'geo-step', type: 'button', disabled: !walk.pic?.next || walk.busy, 'aria-label': 'Avancer', onClick: () => step(1) }, '▶')) : null,
-          !goog && walk.credit ? h('small', { class: 'geo-credit' }, walk.credit) : null),
+          !native && walk.credit ? h('small', { class: 'geo-credit' }, walk.credit) : null),
         playing ? h('div', { class: 'geo-guess' },
           h('div', { class: 'geo-guess-slot', 'data-keep': '1', 'data-key': 'geo-guess-slot' }),
           h('div', { class: 'geo-guess-bar' },
             h('button', { class: 'btn ghost small geo-expand', type: 'button', onClick: () => { expanded = !expanded; v.rerender(); setTimeout(() => guessMap?.render(), 50); } }, expanded ? 'Réduire la carte' : 'Agrandir la carte'),
             mine ? h('span', { class: 'geo-sent' }, 'Épingle posée !') : h('button', { class: 'btn primary', type: 'button', onClick: send }, h('span', null, 'Valider')))) : null),
       h('div', { class: 'who-answered' },
-        h('span', { class: 'muted' }, v.tv ? 'Explorez et posez vos épingles sur vos téléphones !' : mine ? 'On attend les autres…' : canWalk ? (goog ? 'Balade-toi en cliquant sur la route, puis pose ton épingle' : 'Regarde autour de toi, avance avec ◀ ▶, puis pose ton épingle') : 'Regarde autour de toi, puis pose ton épingle'),
+        h('span', { class: 'muted' }, v.tv ? 'Explorez et posez vos épingles sur vos téléphones !' : mine ? 'On attend les autres…' : canWalk ? (native ? 'Balade-toi avec les flèches au sol ou en cliquant sur la route, puis pose ton épingle' : 'Regarde autour de toi, avance avec ◀ ▶, puis pose ton épingle') : 'Regarde autour de toi, puis pose ton épingle'),
         h('div', { class: 'row gap-s' }, v.players.map((p) => h('span', { class: `mini ${answered.includes(p.id) ? 'done' : ''}`, 'data-key': `m-${p.id}`, title: p.name }, avatar(p, 34))))));
   },
 
@@ -181,9 +184,21 @@ export default {
     const fresh = key !== lastKey;
     lastKey = key;
     const goog = g.google;
+    const useMly = g.refs[g.i]?.s === 'm' && !mBroken;
     const viewSlot = root.querySelector('.geo-view-slot');
     if (viewSlot) {
-      if (goog) {
+      if (useMly) {
+        if (!mViewer) mViewer = new MlyStreet();
+        if (viewSlot.firstChild !== mViewer.el || viewSlot.childNodes.length > 1) viewSlot.replaceChildren(mViewer.el);
+        const wk = `m${g.i}-${g.refs[g.i]?.ref}`;
+        if (walk.key !== wk) {
+          walk = { key: wk, spot: g.refs[g.i], pic: null, steps: 0, busy: false, credit: '', failed: false, mly: true };
+          mViewer.show(g.refs[g.i].ref, { move: g.move === 'libre' && !v.tv }).catch((e) => {
+            // visionneuse Mapillary indisponible : on repasse sur la visionneuse Kiwi
+            console.warn('[kiwi] MapillaryJS', e); mBroken = true; walk.key = ''; curV?.rerender();
+          });
+        }
+      } else if (goog) {
         if (!gViewer) gViewer = new GStreet();
         if (viewSlot.firstChild !== gViewer.el || viewSlot.childNodes.length > 1) viewSlot.replaceChildren(gViewer.el);
         const wk = `g${g.i}-${g.refs[g.i]?.ref}`;
