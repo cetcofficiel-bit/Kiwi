@@ -260,7 +260,7 @@ async function go(spot, keepView, delta = 0) {
   try {
     const pic = await openPic(spot);
     if (walk.key !== key) return;
-    const ok = await viewer.show(pic.url, { pano: pic.pano, keepView });
+    const ok = await viewer.show(pic.url, { pano: pic.pano, keepView, heading: pic.heading });
     if (walk.key !== key) return;
     walk.pic = pic; walk.credit = pic.credit; walk.failed = !ok; walk.steps = Math.max(0, walk.steps + delta);
     // on prépare la suite pour que le pas suivant soit instantané

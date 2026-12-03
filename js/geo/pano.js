@@ -58,21 +58,29 @@ export class Pano {
     } catch (e) { console.warn('[kiwi] WebGL indisponible', e); this.gl = null; }
   }
 
-  // url : adresse de l'image ; pano : 360° ou non ; keepView : garder la direction du regard (on avance)
-  async show(url, { pano = false, keepView = false } = {}) {
+  // url : adresse de l'image ; pano : 360° annoncé par la source ; keepView : on avance (garder la direction
+  // du regard dans le monde) ; heading : direction de la caméra au centre de la photo, en degrés
+  async show(url, { pano = false, keepView = false, heading = null } = {}) {
     const token = (this._token = (this._token || 0) + 1);
     this.el.classList.add('loading');
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.decoding = 'async';
     img.src = url;
+    const zoomIn = keepView && this.mode === 'gl' ? this._anim(this.fov, this.fov * 0.7, 160) : null; // on « avance » pendant le chargement
     try { await img.decode(); } catch { await new Promise((ok, ko) => { img.onload = ok; img.onerror = ko; }).catch(() => null); }
+    await zoomIn;
     if (token !== this._token) return false;
     this.el.classList.remove('loading');
-    if (!img.naturalWidth) { this.el.classList.add('broken'); return false; }
+    if (!img.naturalWidth) { this.el.classList.add('broken'); if (zoomIn) this.fov = this._fov0 || 1.6; this.render(); return false; }
     this.el.classList.remove('broken');
-    if (!keepView) { this.yaw = 0; this.pitch = 0; this.fov = 1.6; this.zoom = 1; this.pan = [0, 0]; }
-    let mode = pano ? 'gl' : 'flat';
+    const baseFov = keepView ? (this._fov0 || 1.6) : 1.6;
+    if (keepView && heading != null && this.heading != null) this.yaw += ((this.heading - heading) * Math.PI) / 180;
+    if (!keepView) { this.yaw = 0; this.pitch = 0; this.zoom = 1; this.pan = [0, 0]; }
+    this.heading = heading;
+    // une photo deux fois plus large que haute est presque toujours une photo à 360°
+    const eq = pano || Math.abs(img.naturalWidth / img.naturalHeight - 2) < 0.03;
+    let mode = eq ? 'gl' : 'flat';
     if (mode === 'gl') {
       try {
         if (!this.gl) throw new Error('pas de WebGL');
@@ -84,8 +92,22 @@ export class Pano {
     this.mode = mode;
     this.el.dataset.mode = mode;
     this.img.src = url;
+    if (mode === 'gl' && keepView) { this.fov = baseFov * 1.18; this._anim(this.fov, baseFov, 260); } else this.fov = baseFov;
+    this._fov0 = baseFov;
+    if (mode !== 'gl' && keepView) { this.el.classList.remove('step'); void this.el.offsetWidth; this.el.classList.add('step'); }
     this.render();
     return true;
+  }
+  _anim(from, to, ms) {
+    return new Promise((done) => {
+      const t0 = performance.now();
+      const f = (t) => {
+        const k = Math.min(1, (t - t0) / ms), e = 1 - (1 - k) ** 3;
+        this.fov = from + (to - from) * e; this._draw();
+        if (k < 1) requestAnimationFrame(f); else done();
+      };
+      requestAnimationFrame(f);
+    });
   }
 
   look(dYaw, dPitch) {
@@ -94,7 +116,7 @@ export class Pano {
     this.render();
   }
   zoomBy(f) {
-    if (this.mode === 'gl') this.fov = clamp(this.fov / f, 0.45, 1.9);
+    if (this.mode === 'gl') { this.fov = clamp(this.fov / f, 0.45, 1.9); this._fov0 = this.fov; }
     else { this.zoom = clamp(this.zoom * f, 1, 5); if (this.zoom === 1) this.pan = [0, 0]; }
     this.render();
   }

@@ -1547,3 +1547,5 @@ body.wolf-night .glass { background: rgba(255, 255, 255, .93); }
 /* on garde le crédit Mapillary (licence) mais au-dessus des boutons de Kiwi */
 .mly .mapillary-attribution-container { z-index: 0; }
 .geo-view:has(.mly) .geo-walk { bottom: 44px; }
+.pn.step .pn-flat { animation: pn-step .35s ease-out; }
+@keyframes pn-step { from { opacity: .3; transform: scale(1.08); } to { opacity: 1; transform: none; } }

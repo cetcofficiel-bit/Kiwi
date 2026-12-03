@@ -33,26 +33,24 @@ function around([lat, lng], r) {
 const bbox = ([lat, lng], half) => [lng - half, lat - half, lng + half, lat + half].map((x) => x.toFixed(5)).join(',');
 
 // ---------- recherche d'une photo autour d'un point ----------
-async function mlyFind(at) {
+// flat = false : seulement des photos à 360° (on peut tourner la tête, comme dans Street View)
+async function mlyFind(at, flat = false) {
   // Mapillary refuse les rectangles de plus de 0,01 degré : on cherche dans un carré d'environ 1 km
-  const base = `${MLY}/images?access_token=${encodeURIComponent(MAPILLARY_TOKEN)}&fields=id,geometry,computed_geometry,is_pano&limit=60&bbox=${bbox(at, 0.0045)}`;
-  for (const extra of ['&is_pano=true', '']) {
-    const j = await getJSON(base + extra);
-    const list = (j.data || []).filter((x) => (x.computed_geometry || x.geometry)?.coordinates);
-    if (list.length) {
-      const x = list[(Math.random() * list.length) | 0];
-      const [lng, lat] = (x.computed_geometry || x.geometry).coordinates;
-      return { s: 'm', ref: String(x.id), at: [lat, lng] };
-    }
-  }
-  return null;
-}
-async function pnxFind(at, half = 0.012) {
-  const j = await getJSON(`${PNX}/search?bbox=${bbox(at, half)}&limit=60`);
-  const list = (j.features || []).filter((f) => f.assets?.sd?.href && f.geometry?.coordinates);
+  const base = `${MLY}/images?access_token=${encodeURIComponent(MAPILLARY_TOKEN)}&fields=id,geometry,computed_geometry,is_pano&limit=100&bbox=${bbox(at, 0.0045)}`;
+  const j = await getJSON(base + (flat ? '' : '&is_pano=true'));
+  const list = (j.data || []).filter((x) => (x.computed_geometry || x.geometry)?.coordinates && (flat || x.is_pano));
   if (!list.length) return null;
-  const pano = list.filter((f) => f.properties?.['pers:interior_orientation']?.field_of_view === 360);
-  const pool = pano.length ? pano : list;
+  const x = list[(Math.random() * list.length) | 0];
+  const [lng, lat] = (x.computed_geometry || x.geometry).coordinates;
+  return { s: 'm', ref: String(x.id), at: [lat, lng] };
+}
+const isPano = (f) => f.properties?.['pers:interior_orientation']?.field_of_view === 360
+  || /equirect/i.test(f.properties?.exif?.['Xmp.GPano.ProjectionType'] || '');
+async function pnxFind(at, half = 0.012, flat = false) {
+  const j = await getJSON(`${PNX}/search?bbox=${bbox(at, half)}&limit=100`);
+  const list = (j.features || []).filter((f) => f.assets?.sd?.href && f.geometry?.coordinates);
+  const pool = flat ? list : list.filter(isPano);
+  if (!pool.length) return null;
   const f = pool[(Math.random() * pool.length) | 0];
   const [lng, lat] = f.geometry.coordinates;
   const self = (f.links || []).find((l) => l.rel === 'self')?.href || `${PNX}/collections/${f.collection}/items/${f.id}`;
@@ -60,7 +58,7 @@ async function pnxFind(at, half = 0.012) {
 }
 
 // ---------- tirage des lieux d'une partie ----------
-export async function pickSpots(zone, n, { onProgress, open = false } = {}) {
+export async function pickSpots(zone, n, { onProgress, open = false, flat = false, have = [] } = {}) {
   const Z = ZONES[zone] || ZONES.monde;
   const useGoogle = !open && hasGoogle();
   const useMly = !useGoogle && hasMapillary();
@@ -81,18 +79,18 @@ export async function pickSpots(zone, n, { onProgress, open = false } = {}) {
       // d'abord autour du centre, puis de plus en plus loin (banlieue, campagne)
       const at = around([lat, lng], [3, 10, 25][k]);
       try {
-        let got = useGoogle ? await googleFind(at, [1500, 8000, 30000][k]) : useMly ? await mlyFind(at) : await pnxFind(at, k ? 0.03 : 0.012);
-        if (!got && useMly && seed[3] === 'fr') got = await pnxFind(at);
+        let got = useGoogle ? await googleFind(at, [1500, 8000, 30000][k]) : useMly ? await mlyFind(at, flat) : await pnxFind(at, [0.015, 0.03, 0.05][k], flat);
+        if (!got && useMly && seed[3] === 'fr') got = await pnxFind(at, 0.03, flat);
         if (got) return { ...got, near: name };
       } catch { /* service lent ou indisponible : on essaie ailleurs */ }
     }
     return null;
   };
   const spread = zone === 'france' ? 60 : zone === 'europe' ? 150 : 400; // distance minimale entre deux manches (km)
-  const spots = [];
+  const spots = [...have];
   let tries = 0;
   // plusieurs recherches en parallèle pour que le chargement reste court
-  while (spots.length < n && tries < n * 6) {
+  while (spots.length < n && tries < n * (flat ? 4 : 8)) {
     const seeds = [];
     for (let k = 0; k < Math.min(4, n - spots.length + 1); k++) { const sd = pickSeed(); if (sd) seeds.push(sd); }
     if (!seeds.length) break;
@@ -103,6 +101,8 @@ export async function pickSpots(zone, n, { onProgress, open = false } = {}) {
   }
   // clé Google refusée ou injoignable : on bascule sur les sources libres
   if (!spots.length && useGoogle) return pickSpots(zone, n, { onProgress, open: true });
+  // pas assez de photos à 360° : on complète avec des photos classiques plutôt que de raccourcir la partie
+  if (spots.length < n && !flat && !useGoogle) return pickSpots(zone, n, { onProgress, open, flat: true, have: spots });
   return spots;
 }
 
@@ -146,7 +146,7 @@ async function pnxOpen(href) {
   const nx = link('next'), pv = link('prev');
   const who = (f.providers || []).map((p) => p.name).filter(Boolean)[0] || pr['geovisio:producer'] || '';
   return {
-    url: f.assets?.sd?.href || f.assets?.hd?.href, pano: pr['pers:interior_orientation']?.field_of_view === 360, heading: pr['view:azimuth'] || 0,
+    url: f.assets?.sd?.href || f.assets?.hd?.href, pano: isPano(f), heading: pr['view:azimuth'] || 0,
     next: nx ? { s: 'p', ref: nx } : null, prev: pv ? { s: 'p', ref: pv } : null,
     credit: `Photo Panoramax${who ? ` par ${who}` : ''}${pr.license ? `, ${pr.license}` : ''}`,
     link: 'https://panoramax.fr',
