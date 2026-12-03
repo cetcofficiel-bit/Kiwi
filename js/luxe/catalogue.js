@@ -1,0 +1,76 @@
+// Catalogue de Luxe ou pas Luxe : des paires d'objets qui se ressemblent, l'un de luxe,
+// l'autre bon marché. Pas de marque ni de photo de produit : des descriptions et des
+// illustrations originales. Les prix sont des ordres de grandeur indicatifs.
+// [catégorie, illustration, description luxe, prix luxe, description pas luxe, prix pas luxe]
+export const PAIRS = [
+  ['T-shirt blanc', 'top', 'T-shirt blanc uni en coton, col rond, coupe droite, petit logo brodé', 450, 'T-shirt blanc uni en coton, col rond, coupe ample, petit logo imprimé', 6],
+  ['Baskets blanches', 'shoe', 'Baskets blanches en cuir, semelle épaisse, lacets plats', 650, 'Baskets blanches en cuir synthétique, semelle épaisse, lacets plats', 25],
+  ['Cabas en toile', 'bag', 'Sac cabas en toile beige, anses en cuir, doublure imprimée', 1200, 'Sac cabas en toile beige, anses en coton, poche intérieure', 15],
+  ['Montre en acier', 'watch', 'Montre en acier, cadran noir, trois aiguilles, mouvement automatique', 6500, 'Montre en acier, cadran noir, trois aiguilles, mouvement à quartz', 30],
+  ['Lunettes de soleil', 'glasses', 'Lunettes de soleil, monture noire épaisse, verres teintés', 380, 'Lunettes de soleil, monture noire épaisse, verres polarisés', 12],
+  ['Casquette noire', 'cap', 'Casquette noire en coton, petit logo sur le côté', 450, 'Casquette noire en coton, visière courbée, réglable', 8],
+  ['Chaussettes', 'sock', 'Paire de chaussettes blanches côtelées, logo tissé', 120, 'Lot de chaussettes blanches côtelées', 3],
+  ['Sweat gris', 'top', 'Sweat à capuche gris chiné, oversize, coton épais', 900, 'Sweat à capuche gris chiné, oversize, coton et polyester', 20],
+  ['Parfum', 'bottle', 'Flacon de parfum de 100 ml, verre épais, bouchon doré', 300, 'Flacon de parfum de 100 ml, verre, bouchon doré', 9],
+  ['Stylo', 'pen', 'Stylo plume noir, attributs dorés, plume gravée', 700, 'Stylo plume noir, attributs dorés, cartouches fournies', 5],
+  ['Porte-clés', 'key', 'Porte-clés en cuir avec anneau argenté', 250, 'Porte-clés en cuir avec anneau argenté et mousqueton', 2],
+  ['Tongs', 'shoe', 'Tongs en caoutchouc noir, bride épaisse', 400, 'Tongs en caoutchouc noir, bride fine', 4],
+  ['Coque de téléphone', 'phone', 'Coque de téléphone transparente, coins renforcés', 150, 'Coque de téléphone transparente, souple', 5],
+  ['Ceinture', 'belt', 'Ceinture en cuir noir, boucle en métal argenté', 550, 'Ceinture en cuir noir, boucle en métal doré', 10],
+  ['Écharpe', 'scarf', 'Écharpe à carreaux beiges, franges', 450, 'Écharpe à carreaux beiges, franges, très douce', 10],
+  ['Jean brut', 'pants', 'Jean bleu brut, coupe droite, toile épaisse', 350, 'Jean bleu brut, coupe droite, toile stretch', 15],
+  ['Trombone', 'clip', 'Pince à billets en forme de trombone, en argent', 200, 'Boîte de 100 trombones', 2],
+  ['Sac en papier', 'bag', 'Sac en cuir qui imite un sac en papier kraft froissé', 300, 'Sac en papier kraft avec poignées', 0.2],
+  ['Casque audio', 'phones', 'Casque audio sans fil blanc, réduction de bruit', 550, 'Casque audio sans fil blanc, autonomie 30 h', 30],
+  ['Bague', 'ring', 'Bague fine en or jaune', 900, 'Bague fine dorée', 8],
+  ['Créoles', 'ring', 'Créoles dorées, 3 cm de diamètre', 1500, 'Créoles dorées, 3 cm de diamètre, lot de deux paires', 6],
+  ['Doudoune noire', 'top', 'Doudoune noire matelassée, capuche, coupe courte', 1600, 'Doudoune noire matelassée, capuche, coupe longue', 40],
+  ['Col roulé gris', 'top', 'Pull col roulé gris, maille fine', 600, 'Pull col roulé gris, maille épaisse', 15],
+  ['Claquettes', 'shoe', 'Claquettes en caoutchouc noir, bride large en relief', 450, 'Claquettes en caoutchouc noir, bride large', 7],
+  ['Chaise blanche', 'chair', 'Chaise en plastique moulé blanc, design des années 1950', 400, 'Chaise de jardin en plastique blanc, empilable', 10],
+  ['Lampe de bureau', 'lamp', 'Lampe de bureau articulée en métal noir', 900, 'Lampe de bureau articulée en métal noir, ampoule fournie', 15],
+  ['Bougie', 'candle', 'Bougie parfumée en pot de verre, 190 g', 80, 'Bougie parfumée en pot de verre, 190 g, lot de 2', 4],
+  ['Couteau de cuisine', 'knife', 'Couteau de chef, lame en acier, manche en bois', 250, 'Couteau de chef, lame en acier, manche en plastique', 8],
+  ['Ballon de foot', 'ball', 'Ballon de football en cuir blanc, coutures apparentes', 1000, 'Ballon de football blanc, taille 5', 10],
+  ['Parapluie', 'umbrella', 'Parapluie noir, poignée en bois courbée', 300, 'Parapluie noir pliant, poignée droite', 6],
+  ['Carnet', 'book', 'Carnet en cuir noir, 200 pages lignées', 120, 'Carnet à couverture noire, 200 pages lignées', 3],
+  ['Veste en jean', 'top', 'Veste en jean délavé, boutons en métal', 1200, 'Veste en jean délavé, boutons pression', 25],
+  ['Sac banane', 'bag', 'Sac banane noir en nylon, fermeture éclair', 600, 'Sac banane noir en nylon, deux poches', 10],
+  ['Bonnet', 'cap', 'Bonnet noir en laine côtelée, revers', 400, 'Bonnet noir en maille côtelée, revers', 5],
+  ['Bouteille d’eau', 'bottle', 'Bouteille d’eau en verre de 75 cl, source de montagne', 30, 'Bouteille d’eau en plastique de 1,5 l', 0.4],
+  ['Raquette', 'racket', 'Raquette de ping-pong en bois, manche en cuir', 300, 'Raquette de ping-pong en bois, revêtement rouge et noir', 6],
+];
+
+// Illustrations simples (originales), teintées par `c`
+const P = {
+  top: '<path d="M30 22l14-8h12l14 8 16 14-10 12-8-6v40H32V42l-8 6-10-12z"/>',
+  shoe: '<path d="M10 64c0-10 4-20 10-22l14 6c8 4 16 4 22 0l8 4c8 4 22 6 26 14v6H10z"/><rect x="10" y="70" width="80" height="8" rx="3" opacity=".55"/>',
+  bag: '<path d="M22 38h56l-4 46H26z"/><path d="M38 38v-8a12 12 0 0 1 24 0v8" fill="none" stroke-width="5" stroke="currentColor"/>',
+  watch: '<rect x="40" y="10" width="20" height="80" rx="6" opacity=".55"/><circle cx="50" cy="50" r="20"/><path d="M50 40v10l7 5" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>',
+  glasses: '<circle cx="32" cy="52" r="14"/><circle cx="68" cy="52" r="14"/><path d="M46 50h8M18 48 8 40M82 48l10-8" stroke="currentColor" stroke-width="5" fill="none"/>',
+  cap: '<path d="M18 60a32 30 0 0 1 64 0z"/><path d="M50 60h40c0 6-6 8-12 8H50z" opacity=".6"/>',
+  sock: '<path d="M38 12h22v42l12 10c8 8 2 22-10 20L36 76c-6-2-8-8-8-14V12z"/>',
+  bottle: '<rect x="40" y="10" width="20" height="14" rx="3" opacity=".6"/><rect x="26" y="24" width="48" height="64" rx="12"/>',
+  pen: '<path d="M70 14l16 16-46 46-20 4 4-20z"/>',
+  key: '<circle cx="34" cy="40" r="16" fill="none" stroke="currentColor" stroke-width="8"/><path d="M46 52l30 30M64 70l8-8M72 78l8-8" stroke="currentColor" stroke-width="8" fill="none"/>',
+  phone: '<rect x="30" y="10" width="40" height="80" rx="10"/><rect x="36" y="18" width="28" height="56" rx="4" fill="#fff" opacity=".45"/>',
+  belt: '<rect x="8" y="42" width="84" height="16" rx="6"/><rect x="56" y="36" width="22" height="28" rx="4" fill="none" stroke="#fff" stroke-width="4"/>',
+  scarf: '<path d="M30 10h22v60l8 20H42l-4-14-4 14H22l8-20z"/>',
+  pants: '<path d="M30 10h40l6 80H58l-8-50-8 50H24z"/>',
+  clip: '<path d="M36 80V28a12 12 0 0 1 24 0v48a6 6 0 0 1-12 0V34" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>',
+  phones: '<path d="M22 60v-10a28 28 0 0 1 56 0v10" fill="none" stroke="currentColor" stroke-width="7"/><rect x="14" y="56" width="18" height="28" rx="6"/><rect x="68" y="56" width="18" height="28" rx="6"/>',
+  ring: '<circle cx="50" cy="58" r="24" fill="none" stroke="currentColor" stroke-width="8"/><path d="M42 26l8-12 8 12-8 8z"/>',
+  chair: '<path d="M30 14h40v40H30z"/><path d="M28 54h44v8H28zM32 62l-4 28M68 62l4 28" stroke="currentColor" stroke-width="5"/>',
+  lamp: '<path d="M30 86h40M50 86V54l18-22" stroke="currentColor" stroke-width="6" fill="none"/><path d="M58 18l28 10-12 18z"/>',
+  candle: '<rect x="28" y="40" width="44" height="46" rx="8"/><path d="M50 36c-6-6-2-14 0-20 2 6 6 14 0 20z" opacity=".7"/>',
+  knife: '<path d="M14 66 70 18c8 4 10 10 4 16L30 74z"/><rect x="58" y="56" width="30" height="12" rx="5" transform="rotate(-40 73 62)" opacity=".6"/>',
+  ball: '<circle cx="50" cy="50" r="36"/><path d="M50 34l14 10-6 16H42l-6-16z" fill="#fff" opacity=".6"/>',
+  umbrella: '<path d="M12 50a38 34 0 0 1 76 0z"/><path d="M50 50v30a8 8 0 0 1-16 0" stroke="currentColor" stroke-width="5" fill="none"/>',
+  book: '<rect x="24" y="12" width="52" height="76" rx="6"/><rect x="66" y="12" width="6" height="76" fill="#fff" opacity=".4"/>',
+  racket: '<ellipse cx="44" cy="40" rx="26" ry="28"/><rect x="58" y="62" width="12" height="28" rx="5" transform="rotate(-30 64 76)" opacity=".6"/>',
+};
+export function art(kind, c) {
+  return `<svg viewBox="0 0 100 100" aria-hidden="true" style="color:${c}"><g fill="${c}">${P[kind] || P.bag}</g></svg>`;
+}
+export const CATEGORIES = ['Vêtement', 'Chaussures', 'Sac', 'Montre ou bijou', 'Lunettes', 'Accessoire', 'Tech', 'Maison', 'Beauté', 'Autre'];
+export const CAT_ART = { 'Vêtement': 'top', Chaussures: 'shoe', Sac: 'bag', 'Montre ou bijou': 'watch', Lunettes: 'glasses', Accessoire: 'cap', Tech: 'phones', Maison: 'lamp', 'Beauté': 'bottle', Autre: 'bag' };

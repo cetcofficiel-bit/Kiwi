@@ -46,6 +46,7 @@
         <tr><td>Pseudo, couleur et visage d'avatar, réglages</td><td>Te retrouver d'une partie à l'autre</td><td>Uniquement dans ton navigateur (stockage local), jusqu'à ce que tu l'effaces</td></tr>
         <tr><td>Pseudo, avatar et actions de jeu dans un salon</td><td>Faire fonctionner la partie (intérêt légitime)</td><td>Transmis aux joueurs du salon via Supabase (UE) ; rien n'est enregistré dans une base : tout disparaît à la fin du salon</td></tr>
         <tr><td>Logement proposé dans « Loyer Mystère » (ville, quartier, surface, loyer, photos, pseudo facultatif)</td><td>Le publier dans le jeu, avec ton consentement</td><td>Supabase (UE), jusqu'à ta demande de retrait. Jamais d'adresse : la position est celle de la commune, arrondie à environ 1 km ; les photos sont réduites et leurs métadonnées (dont la position GPS) effacées avant l'envoi</td></tr>
+        <tr><td>Photos d'objets dans « Luxe ou pas Luxe » (mode « Nos objets »), avec leur prix</td><td>Faire fonctionner la partie</td><td>Envoyées seulement aux joueurs du salon, de navigateur à navigateur via Supabase (UE) ; jamais enregistrées, effacées en quittant la page. Photos réduites, sans métadonnées. Ne photographie ni visage ni papiers</td></tr>
         <tr><td>Signalements</td><td>Modérer les annonces</td><td>Supabase (UE), le temps du traitement</td></tr>
       </tbody>
     </table>
@@ -57,6 +58,7 @@
       <li>Cartes et photographies aériennes : Géoplateforme de l'IGN (France), OpenStreetMap (hors France).</li>
       <li>Recherche de commune lors d'un dépôt : service de géocodage de l'IGN.</li>
       <li>Loyers officiels de Singapour : data.gov.sg (seulement pendant les parties qui les utilisent).</li>
+      <li>Vérification des mots de « Patate Chaude » : API du Wiktionnaire (Wikimedia Foundation, États-Unis), seulement depuis l'appareil de l'hôte, seulement le mot proposé.</li>
     </ul>
     <p>Ces services reçoivent techniquement ton adresse IP pour répondre à la requête.</p>
     <h3>Tes droits</h3>
@@ -72,6 +74,20 @@
       <li><b>Annonces estimées</b> : logements imaginés par Kiwi, toujours signalés comme tels ; loyers calculés d'après les loyers moyens au m² 2025 (charges comprises) des villes de plus de 100 000 habitants publiés par l'Observatoire LocService.</li>
       <li>Cartes et photographies aériennes : © IGN, Géoplateforme, <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence" rel="noopener">Licence Ouverte 2.0</a> ; hors France : © les contributeurs d'<a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> (ODbL).</li>
       <li>Loyer Mystère est une création originale de Kiwi ; il n'a aucun lien avec RentGuessr, SeLoger ou leboncoin, et n'utilise aucune de leurs annonces.</li>
+    </ul>
+    <h3>Vu du Ciel</h3>
+    <ul>
+      <li>Photographies aériennes, plans et noms de communes : © IGN, Géoplateforme (orthophotographies, Plan IGN, géocodage), <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence" rel="noopener">Licence Ouverte 2.0</a>.</li>
+      <li>Liste de lieux : choisie pour Kiwi ; jeu original, sans lien avec GeoGuessr.</li>
+    </ul>
+    <h3>Luxe ou pas Luxe</h3>
+    <ul>
+      <li>Catalogue : objets décrits sans marque et illustrations dessinées pour Kiwi ; les prix sont des ordres de grandeur indicatifs, pas des offres commerciales.</li>
+      <li>Mode « Nos objets » : photos et prix donnés par les joueurs eux-mêmes, qui en sont responsables.</li>
+    </ul>
+    <h3>Patate Chaude</h3>
+    <ul>
+      <li>Vérification des mots : <a href="https://fr.wiktionary.org" rel="noopener">Wiktionnaire</a>, contenu sous licence <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" rel="noopener">CC BY-SA 4.0</a> ; seuls des titres de pages sont consultés, aucun contenu n'est recopié.</li>
     </ul>
     <h3>Le reste de Kiwi</h3>
     <ul>
