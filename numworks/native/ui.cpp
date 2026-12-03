@@ -131,6 +131,15 @@ static void drawHome() {
     text(r, 20, y + 20, false, col::muted, col::bg);
   }
   text(usb::modelName(), scr::W - 20 - textWidth(usb::modelName(), false), y + 4, false, col::muted, col::bg);
+  // diagnostic : adresse donnée par l'ordinateur, configuration choisie, requêtes reçues
+  const usb::Stats& us = usb::stats();
+  char d[48] = "adr ", n[12];
+  numToStr(us.address, n); cat(d, n, sizeof(d));
+  cat(d, "  config ", sizeof(d)); numToStr(us.configuration, n); cat(d, n, sizeof(d));
+  cat(d, "  req ", sizeof(d)); numToStr((int32_t)us.setups, n); cat(d, n, sizeof(d));
+  cat(d, "  rst ", sizeof(d)); numToStr((int32_t)us.resets, n); cat(d, n, sizeof(d));
+  cat(d, "      ", sizeof(d));
+  text(d, 20, y + 36, false, col::muted, col::bg);
   footer("EXE : code du salon   Retour : quitter");
 }
 

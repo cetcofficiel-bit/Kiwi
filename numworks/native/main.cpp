@@ -90,7 +90,7 @@ extern "C" int main(int, char**) {
   static uint8_t buf[512];
 
   bool running = true;
-  uint32_t lastSecond = 0;
+  uint32_t lastSecond = 0, lastKey = 0;
   while (running) {
     // 1. USB : branchement, puis traitement des requêtes de l'hôte
     bool plugged = usb::cablePlugged();
@@ -100,7 +100,7 @@ extern "C" int main(int, char**) {
       if (plugged) usb::connect();
       else { usb::disconnect(); st.bridge = false; theLink.reset(); }
     }
-    for (int k = 0; k < 64; k++) usb::poll();
+    for (int k = 0; k < 256; k++) usb::poll();
     bool ready = usb::configured();
     if (ready != st.usbReady) { st.usbReady = ready; st.dirty = true; if (ready) sendHello(); }
 
@@ -108,15 +108,18 @@ extern "C" int main(int, char**) {
     size_t n = usb::read(buf, sizeof(buf));
     if (n) theLink.receive(buf, n, now());
 
-    // 3. clavier (sans attendre)
-    int32_t timeout = 0;
-    eadk_event_t e = eadk_event_get(&timeout);
-    if (e != ev::None && e != ev::Idle && e != ev::TimerFire && e != ev::USBEnumeration && e != ev::USBPlug && e != ev::BatteryCharging) {
-      running = handleKey(e);
+    // 3. clavier (sans attendre), pas à chaque tour : l'USB passe en priorité
+    uint32_t t = now();
+    if (t - lastKey >= 15) {
+      lastKey = t;
+      int32_t timeout = 0;
+      eadk_event_t e = eadk_event_get(&timeout);
+      if (e != ev::None && e != ev::Idle && e != ev::TimerFire && e != ev::USBEnumeration && e != ev::USBPlug && e != ev::BatteryCharging) {
+        running = handleKey(e);
+      }
     }
 
     // 4. entretien du lien
-    uint32_t t = now();
     theLink.tick(t);
     if (st.usbReady && !st.bridge && t - st.lastHello > 1500) sendHello();
     if (st.bridge && t - st.lastPing > 2000) {
@@ -133,6 +136,7 @@ extern "C" int main(int, char**) {
     if (t - lastSecond >= 1000) {
       lastSecond = t;
       connect4Tick();
+      if (st.screen == Screen::Home) st.dirty = true;  // compteurs USB à jour
       if (st.toast[0] && t >= st.toastUntil) { st.toast[0] = 0; if (st.screen != Screen::Connect4) st.dirty = true; }
     }
   }
