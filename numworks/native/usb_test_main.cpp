@@ -12,8 +12,13 @@ namespace {
 constexpr eadk_color_t rgb(uint8_t r, uint8_t g, uint8_t b) { return (eadk_color_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)); }
 constexpr eadk_color_t kBg = rgb(255, 255, 255), kInk = rgb(0x1E, 0x3A, 0x2F), kKiwi = rgb(0x5C, 0xB8, 0x3F), kRed = rgb(0xF0, 0x46, 0x6A), kMuted = rgb(0x6B, 0x86, 0x7E);
 
-void fill(int x, int y, int w, int h, eadk_color_t c) { eadk_display_push_rect_uniform({(uint16_t)x, (uint16_t)y, (uint16_t)w, (uint16_t)h}, c); }
-void text(const char* s, int x, int y, eadk_color_t fg = kInk, eadk_color_t bg = kBg) { eadk_display_draw_string(s, {(uint16_t)x, (uint16_t)y}, false, fg, bg); }
+// le dessin est lent : on continue de répondre à l'ordinateur avant et après
+void fill(int x, int y, int w, int h, eadk_color_t c) { usb::poll(); eadk_display_push_rect_uniform({(uint16_t)x, (uint16_t)y, (uint16_t)w, (uint16_t)h}, c); }
+void text(const char* s, int x, int y, eadk_color_t fg = kInk, eadk_color_t bg = kBg) {
+  for (int k = 0; k < 16; k++) usb::poll();
+  eadk_display_draw_string(s, {(uint16_t)x, (uint16_t)y}, false, fg, bg);
+  for (int k = 0; k < 16; k++) usb::poll();
+}
 
 // petit formateur : "libellé" + nombre
 void line(int y, const char* label, uint32_t v, bool hex = false) {

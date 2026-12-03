@@ -371,8 +371,10 @@ static void readAndDispatchSetupPacket() {
     if (!processSetupIn(max, &len)) { stall(); return; }
     s.transferLength = len;
     s.bufferOffset = 0;
-    if (len > 0) {
-      s.zlpNeeded = len < s.req.wLength && len % kMaxPacket == 0;
+    if (s.req.wLength > 0) {
+      // Phase de données vers l'hôte, même vide (ex. lecture alors que rien n'attend) :
+      // on envoie les données (ou un paquet vide), puis l'hôte enverra le statut.
+      s.zlpNeeded = len > 0 && len < s.req.wLength && len % kMaxPacket == 0;
       sendSomeData();
     } else {
       s.zlpNeeded = false;

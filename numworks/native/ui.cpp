@@ -6,6 +6,7 @@ namespace app {
 
 // ---------- dessin ----------
 void fill(int x, int y, int w, int h, eadk_color_t c) {
+  usb::poll();  // le dessin est lent : on continue de répondre à l'ordinateur
   if (w <= 0 || h <= 0) return;
   if (x < 0) { w += x; x = 0; }
   if (y < 0) { h += y; y = 0; }
@@ -23,7 +24,9 @@ int textWidth(const char* s, bool large) {
 }
 
 void text(const char* s, int x, int y, bool large, eadk_color_t fg, eadk_color_t bg) {
+  for (int k = 0; k < 8; k++) usb::poll();
   eadk_display_draw_string(s, {(uint16_t)x, (uint16_t)y}, large, fg, bg);
+  for (int k = 0; k < 8; k++) usb::poll();
 }
 
 void textCenter(const char* s, int y, bool large, eadk_color_t fg, eadk_color_t bg) {
