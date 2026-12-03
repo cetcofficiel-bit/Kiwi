@@ -264,7 +264,8 @@ export class Room {
       default: {
         if (s.phase !== 'game') return;
         const g = GAMES[s.game];
-        const changed = g.action(this._ctx(), from, type, data);
+        let changed = false;
+        try { changed = g.action(this._ctx(), from, type, data); } catch (e) { console.error('[kiwi] action', type, e); return; }
         if (changed !== false) this._commit();
       }
     }
@@ -321,7 +322,8 @@ export class Room {
     if (this.state.phase === 'intro') { if (Date.now() >= this.state.introUntil) this._begin(); return; }
     if (this.state.phase !== 'game') return;
     const g = GAMES[this.state.game];
-    if (g.tick && g.tick(this._ctx())) this._commit();
+    // une erreur dans un jeu ne doit pas bloquer la boucle du salon (on ne la signale qu'une fois)
+    try { if (g.tick && g.tick(this._ctx())) this._commit(); } catch (e) { if (!this._tickErr) { this._tickErr = true; console.error('[kiwi] tick', e); } }
   }
 }
 

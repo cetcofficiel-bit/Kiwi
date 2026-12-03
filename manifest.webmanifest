@@ -1,7 +1,7 @@
 {
   "name": "Kiwi · Jeux entre potes",
   "short_name": "Kiwi",
-  "description": "Des jeux à plusieurs dans le navigateur : quiz, Undercover, dessin, duels…",
+  "description": "Des jeux à plusieurs dans le navigateur : quiz, L'Infiltré, dessin, duels…",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

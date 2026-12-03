@@ -119,7 +119,7 @@ export default {
     if (g.used.includes(n)) return reject(g, ctx, from, 'Déjà utilisé');
     if (g.check === 'libre') return accept(g, ctx, from, raw, n, true);
     // vérification asynchrone : la patate continue de chauffer pendant ce temps
-    g.pending = { by: from, word: raw, turn: g.turn };
+    g.pending = { by: from, word: raw, turn: g.turn, at: ctx.now };
     const room = ctx.room;
     checkWord(raw).then((res) => {
       const c = room._ctx();
@@ -144,6 +144,8 @@ export default {
       pass(g, ctx, to); newBomb(g, now);
       return true;
     }
+    // vérification restée sans réponse (hôte changé en cours de route…) : le joueur peut réessayer
+    if (g.pending && now - (g.pending.at || 0) > 8000) { g.pending = null; return true; }
     // le porteur a quitté le salon : on passe au suivant
     if (!ctx.ids.includes(g.holder)) {
       if (endIfOver(g, ctx)) return true;
