@@ -193,6 +193,13 @@ static void endpointSetup() {
   DIEPTXF0 = (uint32_t)(kMaxPacket / 4) << 16 | 128u;
 }
 
+// Réarme l'endpoint 0 en réception (un paquet de 64 octets), comme la bibliothèque HAL
+// de ST : utile pour les données en plusieurs paquets et pour le statut.
+static void armOut() {
+  DOEPTSIZ0 = (3u << 29) | (1u << 19) | 64u;
+  setBits(DOEPCTL0, CTL_CNAK | CTL_EPENA);
+}
+
 static uint16_t readPacket(void* buffer, uint16_t length) {
   uint8_t* out = static_cast<uint8_t*>(buffer);
   uint16_t n = length < s.receivedPacketSize ? length : s.receivedPacketSize;
@@ -392,7 +399,7 @@ static void readAndDispatchSetupPacket() {
   }
   s.transferLength = 0;
   s.state = s.req.wLength > kMaxPacket ? State::DataOut : State::LastDataOut;
-  setBits(DOEPCTL0, CTL_CNAK);
+  armOut();
 }
 
 static int receiveSomeData() {
@@ -408,6 +415,7 @@ static void processOutPacket() {
     case State::DataOut:
       if (receiveSomeData() < 0) break;
       if (s.req.wLength - s.transferLength <= kMaxPacket) s.state = State::LastDataOut;
+      armOut();  // paquet suivant
       break;
     case State::LastDataOut:
       if (receiveSomeData() < 0) break;
@@ -434,7 +442,7 @@ static void processInPacket() {
       break;
     case State::LastDataIn:
       s.state = State::StatusOut;
-      setBits(DOEPCTL0, CTL_CNAK);
+      armOut();  // prêt à recevoir le statut de l'hôte
       break;
     case State::StatusIn:
       s.state = State::Idle;

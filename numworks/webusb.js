@@ -10,6 +10,9 @@ export const NUMWORKS_FILTERS = [{ vendorId: 0x0483, productId: 0xa291 }];
 export const KIWI_IFACE = { classCode: 0xff, subclassCode: 0x4b };
 export const REQ = { WRITE: 0x4b, READ: 0x4c, STATUS: 0x4d };
 export const MAX_TRANSFER = 512;
+// Envois vers la calculatrice découpés en paquets de 64 octets : un seul paquet USB
+// par transfert de contrôle (les transferts en plusieurs paquets restent à valider).
+export const MAX_OUT = 64;
 
 export const hasWebUSB = () => typeof navigator !== 'undefined' && !!navigator.usb;
 
@@ -105,7 +108,7 @@ export class WebUsbTransport {
 
   send(bytes) {
     if (!this.running) throw new Error('USB fermé');
-    for (let i = 0; i < bytes.length; i += MAX_TRANSFER) this.queue.push(bytes.slice(i, i + MAX_TRANSFER));
+    for (let i = 0; i < bytes.length; i += MAX_OUT) this.queue.push(bytes.slice(i, i + MAX_OUT));
   }
 
   onData(fn) { this.listeners.push(fn); }
