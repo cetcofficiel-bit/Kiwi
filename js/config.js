@@ -12,6 +12,13 @@ export const MAX_PLAYERS = 10;
 export const CONTACT_EMAIL = '';
 export const CONTACT_URL = 'https://github.com/cetcofficiel-bit/Kiwi/issues';
 
+// « Où suis-je ? » : clé Google Maps (API Maps JavaScript) pour jouer dans Google Street View.
+// Gratuit jusqu'à 5 000 panoramas et 10 000 cartes par mois (une partie ≈ 1 panorama + 2 cartes
+// par joueur). Voir le README pour la créer, la limiter à ton site et plafonner l'usage.
+// Cette clé est faite pour être visible dans le navigateur (protégée par la restriction de site).
+// Sans clé Google : Mapillary (clé ci-dessous) ou Panoramax (aucune clé).
+export const GOOGLE_MAPS_KEY = '';
+
 // « Où suis-je ? » : clé d'application Mapillary (gratuite) pour avoir des photos du monde entier.
 // Crée une application sur https://www.mapillary.com/dashboard/developers et colle ici son
 // « Client Token » (il commence par MLY|). Cette clé est faite pour être visible dans le navigateur.

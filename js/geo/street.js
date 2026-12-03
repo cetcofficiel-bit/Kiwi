@@ -1,4 +1,5 @@
-// Photos prises au sol, pour « Où suis-je ? ». Deux sources libres, chargées directement chez elles :
+// Photos prises au sol, pour « Où suis-je ? ». Avec une clé Google Maps : Google Street View (voir gmaps.js).
+// Sinon, deux sources libres, chargées directement chez elles :
 //  - Mapillary (monde entier, photos sous licence CC BY-SA 4.0) : il faut une clé d'application
 //    gratuite (MAPILLARY_TOKEN dans config.js), faite pour être visible dans le navigateur ;
 //  - Panoramax (commun géographique libre porté par OpenStreetMap France et l'IGN, sans clé),
@@ -7,6 +8,7 @@
 import { MAPILLARY_TOKEN } from '../config.js';
 import { SEEDS, ZONES } from './world.js';
 import { km } from './slippy.js';
+import { hasGoogle, googleFind } from './gmaps.js';
 
 const MLY = 'https://graph.mapillary.com';
 export const PNX = 'https://api.panoramax.xyz/api';
@@ -58,12 +60,13 @@ async function pnxFind(at, half = 0.012) {
 }
 
 // ---------- tirage des lieux d'une partie ----------
-export async function pickSpots(zone, n, { onProgress } = {}) {
+export async function pickSpots(zone, n, { onProgress, open = false } = {}) {
   const Z = ZONES[zone] || ZONES.monde;
-  const useMly = hasMapillary();
+  const useGoogle = !open && hasGoogle();
+  const useMly = !useGoogle && hasMapillary();
   // sans clé Mapillary, Panoramax couvre surtout la France : on commence par là
-  const tags = useMly ? Z.tags : (zone === 'monde' || zone === 'europe') ? ['fr', 'eu', 'w'] : Z.tags;
-  const weights = !useMly && zone !== 'france' ? { fr: 0.7, eu: 0.25, w: 0.05 }
+  const tags = useMly || useGoogle ? Z.tags : (zone === 'monde' || zone === 'europe') ? ['fr', 'eu', 'w'] : Z.tags;
+  const weights = !useMly && !useGoogle && zone !== 'france' ? { fr: 0.7, eu: 0.25, w: 0.05 }
     : zone === 'monde' ? { w: 0.55, eu: 0.3, fr: 0.15 } : zone === 'europe' ? { eu: 0.8, fr: 0.2 } : { fr: 1 };
   const byTag = Object.fromEntries(tags.map((t) => [t, shuffle(SEEDS.filter((s) => s[3] === t))]));
   const pickSeed = () => {
@@ -78,7 +81,7 @@ export async function pickSpots(zone, n, { onProgress } = {}) {
       // d'abord autour du centre, puis de plus en plus loin (banlieue, campagne)
       const at = around([lat, lng], [3, 10, 25][k]);
       try {
-        let got = useMly ? await mlyFind(at) : await pnxFind(at, k ? 0.03 : 0.012);
+        let got = useGoogle ? await googleFind(at, [1500, 8000, 30000][k]) : useMly ? await mlyFind(at) : await pnxFind(at, k ? 0.03 : 0.012);
         if (!got && useMly && seed[3] === 'fr') got = await pnxFind(at);
         if (got) return { ...got, near: name };
       } catch { /* service lent ou indisponible : on essaie ailleurs */ }
@@ -98,6 +101,8 @@ export async function pickSpots(zone, n, { onProgress } = {}) {
       if (got && spots.length < n && spots.every((s) => km(s.at, got.at) > spread)) { spots.push(got); onProgress?.(spots.length, n); }
     }
   }
+  // clé Google refusée ou injoignable : on bascule sur les sources libres
+  if (!spots.length && useGoogle) return pickSpots(zone, n, { onProgress, open: true });
   return spots;
 }
 

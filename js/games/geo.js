@@ -1,7 +1,8 @@
 // OÙ SUIS-JE ? (à la GeoGuessr) : tu es lâché quelque part dans le monde, dans une photo à 360°
 // prise au sol. Regarde autour de toi, avance le long de la rue, cherche des indices (panneaux,
 // langue, conduite à gauche…), puis pose ton épingle sur la carte. Plus tu es près, plus tu gagnes.
-// Photos : Mapillary (monde) et Panoramax (France), chargées par chaque joueur chez ces services.
+// Photos : Google Street View (si une clé Google Maps est configurée), sinon Mapillary (monde) et
+// Panoramax (France), chargées par chaque joueur chez ces services.
 import { h } from '../dom.js';
 import { timer, pack, unpack } from '../ui.js';
 import { avatar } from '../avatar.js';
@@ -11,10 +12,12 @@ import { Slippy, km } from '../geo/slippy.js';
 import { Pano } from '../geo/pano.js';
 import { ZONES } from '../geo/world.js';
 import { pickSpots, openPic, placeName, hasMapillary } from '../geo/street.js';
+import { GStreet, GMap } from '../geo/gmaps.js';
 
 const REVEAL = 10000, MAX = 5000;
 let lastKey = '';
 let viewer = null, guessMap = null, revealMap = null;
+let gViewer = null, gGuess = null, gReveal = null; // versions Google, créées une seule fois par page (facturation)
 let draft = { key: '', at: null };
 let expanded = false;
 let curV = null;          // dernier contexte d'affichage (les cartes sont créées une seule fois)
@@ -47,7 +50,7 @@ export default {
       zone, move: ctx.settings.move || 'libre', n: spots.length, i: 0, time, players: ctx.ids,
       // la photo de départ est publique (chaque joueur la charge) ; la position et la ville restent secrètes
       refs: spots.map((s) => ({ s: s.s, ref: s.ref })), secret: pack(spots.map((s) => ({ at: s.at, near: s.near }))),
-      worldOk: hasMapillary(),
+      worldOk: hasMapillary() || spots[0]?.s === 'g', google: spots[0]?.s === 'g',
       phase: spots.length ? 'q' : 'none', deadline: ctx.now + time, answers: {}, gained: {}, dist: {}, place: null, spot: null, best: [],
     };
     if (!spots.length) g.until = ctx.now + 9000;
@@ -136,27 +139,30 @@ export default {
             avatar(p, 32), h('span', { class: 'grow' }, p.name), h('span', { class: 'muted' }, fmtKm(g.dist[id])), h('b', { class: 'pp-gain' }, `+${g.gained[id] || 0}`));
         })),
         !rows.length ? h('p', { class: 'muted center' }, 'Personne n’a posé d’épingle !') : null,
-        h('p', { class: 'ly-note muted small' }, walk.credit ? `${walk.credit} · ` : '', 'Cartes © OpenStreetMap / IGN · Lieux : Nominatim (OpenStreetMap)'));
+        h('p', { class: 'ly-note muted small' }, g.google ? 'Images et cartes © Google · Lieux : Nominatim (OpenStreetMap)' : `${walk.credit ? `${walk.credit} · ` : ''}Cartes © OpenStreetMap / IGN · Lieux : Nominatim (OpenStreetMap)`));
     }
 
     const canWalk = g.move === 'libre' && !v.tv;
+    const goog = g.google;
     return h('div', { class: `geo ${v.tv ? 'tv' : ''}`, 'data-key': 'geo' }, head,
       h('div', { class: `geo-stage ${expanded ? 'big-map' : ''}`, 'data-key': 'geo-stage' },
         h('div', { class: 'geo-view' },
           h('div', { class: 'geo-view-slot', 'data-keep': '1', 'data-key': 'geo-view-slot' }),
-          walk.failed ? h('div', { class: 'geo-fail' }, 'Cette photo ne s’affiche pas. Pose ton épingle au hasard… ou avance !') : null,
-          canWalk ? h('div', { class: 'geo-walk' },
+          !goog && walk.failed ? h('div', { class: 'geo-fail' }, 'Cette photo ne s’affiche pas. Pose ton épingle au hasard… ou avance !') : null,
+          canWalk && goog ? h('div', { class: 'geo-walk' },
+            h('button', { class: 'geo-step home', type: 'button', 'aria-label': 'Revenir au départ', title: 'Revenir au départ', onClick: () => { sfx.tick(); gViewer?.home(); } }, '⌂')) : null,
+          canWalk && !goog ? h('div', { class: 'geo-walk' },
             h('button', { class: 'geo-step', type: 'button', disabled: !walk.pic?.prev || walk.busy, 'aria-label': 'Reculer', onClick: () => step(-1) }, '◀'),
             h('button', { class: 'geo-step home', type: 'button', disabled: !walk.steps || walk.busy, 'aria-label': 'Revenir au départ', title: 'Revenir au départ', onClick: () => step(0) }, '⌂'),
             h('button', { class: 'geo-step', type: 'button', disabled: !walk.pic?.next || walk.busy, 'aria-label': 'Avancer', onClick: () => step(1) }, '▶')) : null,
-          walk.credit ? h('small', { class: 'geo-credit' }, walk.credit) : null),
+          !goog && walk.credit ? h('small', { class: 'geo-credit' }, walk.credit) : null),
         playing ? h('div', { class: 'geo-guess' },
           h('div', { class: 'geo-guess-slot', 'data-keep': '1', 'data-key': 'geo-guess-slot' }),
           h('div', { class: 'geo-guess-bar' },
             h('button', { class: 'btn ghost small geo-expand', type: 'button', onClick: () => { expanded = !expanded; v.rerender(); setTimeout(() => guessMap?.render(), 50); } }, expanded ? 'Réduire la carte' : 'Agrandir la carte'),
             mine ? h('span', { class: 'geo-sent' }, 'Épingle posée !') : h('button', { class: 'btn primary', type: 'button', onClick: send }, h('span', null, 'Valider')))) : null),
       h('div', { class: 'who-answered' },
-        h('span', { class: 'muted' }, v.tv ? 'Explorez et posez vos épingles sur vos téléphones !' : mine ? 'On attend les autres…' : canWalk ? 'Regarde autour de toi, avance avec ◀ ▶, puis pose ton épingle' : 'Regarde autour de toi, puis pose ton épingle'),
+        h('span', { class: 'muted' }, v.tv ? 'Explorez et posez vos épingles sur vos téléphones !' : mine ? 'On attend les autres…' : canWalk ? (goog ? 'Balade-toi en cliquant sur la route, puis pose ton épingle' : 'Regarde autour de toi, avance avec ◀ ▶, puis pose ton épingle') : 'Regarde autour de toi, puis pose ton épingle'),
         h('div', { class: 'row gap-s' }, v.players.map((p) => h('span', { class: `mini ${answered.includes(p.id) ? 'done' : ''}`, 'data-key': `m-${p.id}`, title: p.name }, avatar(p, 34))))));
   },
 
@@ -174,39 +180,57 @@ export default {
     const key = `${g.i}-${g.phase}`;
     const fresh = key !== lastKey;
     lastKey = key;
+    const goog = g.google;
     const viewSlot = root.querySelector('.geo-view-slot');
     if (viewSlot) {
-      if (!viewer) viewer = new Pano({ label: 'Photo du lieu' });
-      if (viewSlot.firstChild !== viewer.el || viewSlot.childNodes.length > 1) viewSlot.replaceChildren(viewer.el);
-      if (walk.key !== `${g.matchKey || ''}${g.i}-${g.refs[g.i]?.ref}`) {
-        walk = { key: `${g.matchKey || ''}${g.i}-${g.refs[g.i]?.ref}`, spot: g.refs[g.i], pic: null, steps: 0, busy: false, credit: '', failed: false };
-        go(g.refs[g.i], false);
+      if (goog) {
+        if (!gViewer) gViewer = new GStreet();
+        if (viewSlot.firstChild !== gViewer.el || viewSlot.childNodes.length > 1) viewSlot.replaceChildren(gViewer.el);
+        const wk = `g${g.i}-${g.refs[g.i]?.ref}`;
+        if (walk.key !== wk) {
+          walk = { key: wk, spot: g.refs[g.i], pic: null, steps: 0, busy: false, credit: '', failed: false };
+          gViewer.show(g.refs[g.i].ref, { move: g.move === 'libre' && !v.tv }).catch((e) => { console.warn('[kiwi] Street View', e); toast('Google Street View ne répond pas', 'warn'); });
+        }
+      } else {
+        if (!viewer) viewer = new Pano({ label: 'Photo du lieu' });
+        if (viewSlot.firstChild !== viewer.el || viewSlot.childNodes.length > 1) viewSlot.replaceChildren(viewer.el);
+        const wk = `${g.i}-${g.refs[g.i]?.ref}`;
+        if (walk.key !== wk) {
+          walk = { key: wk, spot: g.refs[g.i], pic: null, steps: 0, busy: false, credit: '', failed: false };
+          go(g.refs[g.i], false);
+        }
+        viewer.render();
       }
-      viewer.render();
     }
+    const onTap = (at) => {
+      const c = curV; if (!c || c.g.answers[c.me.id] || c.g.phase !== 'q') return;
+      draft.at = [+at[0].toFixed(5), +wrapLng(at[1]).toFixed(5)]; sfx.tick();
+      (c.g.google ? gGuess : guessMap)?.setMarkers([{ at: draft.at, color: c.me.color, big: true }]);
+    };
     const guessSlot = root.querySelector('.geo-guess-slot');
     if (guessSlot) {
-      if (!guessMap) {
-        guessMap = new Slippy({ provider: Z.provider, center: Z.center, zoom: Z.zoom, minZoom: Z.minZoom, maxZoom: 17, label: 'Carte : touche pour poser ton épingle',
-          onTap: (at) => { const c = curV; if (!c || c.g.answers[c.me.id] || c.g.phase !== 'q') return; draft.at = [+at[0].toFixed(5), +wrapLng(at[1]).toFixed(5)]; sfx.tick(); guessMap.setMarkers([{ at: draft.at, color: c.me.color, big: true }]); } });
-      }
-      if (guessSlot.firstChild !== guessMap.el || guessSlot.childNodes.length > 1) guessSlot.replaceChildren(guessMap.el);
-      if (fresh) { guessMap.minZoom = Z.minZoom; guessMap.setProvider(Z.provider); guessMap.setView(Z.center, Z.zoom); guessMap.setMarkers([]); }
-      guessMap.render();
+      let map;
+      if (goog) map = gGuess ||= new GMap({ center: Z.center, zoom: Z.zoom, minZoom: Z.minZoom, onTap });
+      else map = guessMap ||= new Slippy({ provider: Z.provider, center: Z.center, zoom: Z.zoom, minZoom: Z.minZoom, maxZoom: 17, label: 'Carte : touche pour poser ton épingle', onTap });
+      if (guessSlot.firstChild !== map.el || guessSlot.childNodes.length > 1) guessSlot.replaceChildren(map.el);
+      if (fresh) { map.minZoom = Z.minZoom; map.setProvider(Z.provider); map.setView(Z.center, Z.zoom); map.setMarkers([]); }
+      map.render();
     }
     const revealSlot = root.querySelector('.geo-reveal-slot');
     if (revealSlot && g.spot) {
-      if (!revealMap) revealMap = new Slippy({ provider: Z.provider, center: Z.center, zoom: Z.zoom, minZoom: 1, maxZoom: 15, label: 'Carte des réponses' });
-      if (revealSlot.firstChild !== revealMap.el || revealSlot.childNodes.length > 1) revealSlot.replaceChildren(revealMap.el);
+      let map;
+      if (goog) map = gReveal ||= new GMap({ center: Z.center, zoom: Z.zoom, minZoom: 1 });
+      else map = revealMap ||= new Slippy({ provider: Z.provider, center: Z.center, zoom: Z.zoom, minZoom: 1, maxZoom: 15, label: 'Carte des réponses' });
+      if (revealSlot.firstChild !== map.el || revealSlot.childNodes.length > 1) revealSlot.replaceChildren(map.el);
       if (fresh) {
-        revealMap.setProvider(Z.provider);
+        map.setProvider(Z.provider);
         const marks = Object.entries(g.answers).map(([id, at]) => { const p = v.byId(id) || {}; return { at, color: p.color || '#1E3A2F', label: p.name }; });
-        revealMap.setMarkers([...marks, { at: g.spot, color: '#1E3A2F', flag: true, big: true, label: '' }]);
-        revealMap.setLines(marks.map((m) => ({ from: m.at, to: g.spot, color: m.color })));
-        requestAnimationFrame(() => revealMap.fit([g.spot, ...marks.map((m) => m.at)], 50));
+        map.setMarkers([...marks, { at: g.spot, color: '#1E3A2F', flag: true, big: true, label: '' }]);
+        map.setLines(marks.map((m) => ({ from: m.at, to: g.spot, color: m.color })));
+        requestAnimationFrame(() => map.fit([g.spot, ...marks.map((m) => m.at)], 50));
         if (g.best?.includes(v.me.id) && g.answers[v.me.id]) { sfx.correct(); buzz([20, 40, 20]); } else sfx.pop();
       }
-      revealMap.render();
+      map.render();
     }
   },
 

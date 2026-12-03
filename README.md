@@ -16,7 +16,7 @@ Deux façons de jouer :
 | Pile Poil | 1 à 10 | Estimer un nombre (hauteur, année, distance…), le plus proche gagne |
 | Même Onde | 2 à 10 | Un guide donne un indice, les autres tournent l'aiguille du cadran vers la cible |
 | Loyer Mystère | 1 à 10 | Deviner le loyer d'un logement : vrais logements de la communauté, vrais loyers officiels de Singapour, ou annonces estimées (toujours signalées) |
-| Où suis-je ? | 1 à 10 | À la GeoGuessr : lâché quelque part dans le monde dans une photo à 360°, on regarde autour, on avance dans la rue, puis on pose son épingle sur la carte. Photos Mapillary (monde, clé gratuite `MAPILLARY_TOKEN` dans `js/config.js`) ou Panoramax (sans clé, surtout la France) |
+| Où suis-je ? | 1 à 10 | À la GeoGuessr : lâché quelque part dans le monde dans une photo à 360°, on regarde autour, on avance dans la rue, puis on pose son épingle sur la carte. Avec une clé Google Maps : vrai Google Street View (voir ci-dessous). Sinon photos Mapillary (monde, clé gratuite `MAPILLARY_TOKEN`) ou Panoramax (sans clé, surtout la France) |
 | Luxe ou pas Luxe | 2 à 10 | Deux objets qui se ressemblent, un très cher et un pas cher : lequel est le luxe ? Avec le catalogue Kiwi ou les photos de vos propres affaires |
 | Patate Chaude | 2 à 12 | Trouver vite un mot contenant la syllabe pour refiler la patate avant qu'elle explose (mots vérifiés dans le Wiktionnaire) |
 | 4 à la suite | 2 + public | Duel de jetons, les autres regardent |
@@ -24,6 +24,16 @@ Deux façons de jouer :
 À venir : Blind Test.
 
 **NumWorks (expérimental)** : une calculatrice NumWorks peut rejoindre un salon comme un joueur via la page `numworks.html` (appli `kiwi.nwa` + liaison USB/WebUSB, jeux d'origine ; pas Loyer Mystère, Où suis-je ?, Luxe ou pas Luxe ni Patate Chaude). Diagnostic : `usb-test.html`. Détails, protocole KiwiLink et procédure de test : [`numworks/README.md`](numworks/README.md).
+
+## Google Street View pour « Où suis-je ? »
+
+1. Sur [console.cloud.google.com](https://console.cloud.google.com), crée un projet, puis active **Maps JavaScript API** (menu « API et services » → « Bibliothèque »).
+2. Ajoute un compte de facturation (carte bancaire demandée par Google). Gratuit chaque mois jusqu'à 5 000 panoramas Street View et 10 000 cartes ; une partie consomme environ 1 panorama et 2 cartes par joueur (Kiwi réutilise le même panorama et les mêmes cartes pour toutes les manches).
+3. « Identifiants » → « Créer des identifiants » → « Clé API ». Dans la clé : restriction d'application **Sites web** avec `https://cetcofficiel-bit.github.io/*`, et restriction d'API **Maps JavaScript API** seulement.
+4. Pour ne jamais payer : « Google Maps Platform » → « Quotas », baisse les quotas par jour de Maps JavaScript API (par exemple 150 par jour), et crée une alerte de budget à 1 € dans « Facturation » → « Budgets et alertes ».
+5. Colle la clé dans `js/config.js` : `GOOGLE_MAPS_KEY = 'AIza…'`.
+
+Si la clé est refusée ou si Google ne répond pas, le jeu repasse tout seul sur Mapillary / Panoramax.
 
 ## Comment ça marche
 
