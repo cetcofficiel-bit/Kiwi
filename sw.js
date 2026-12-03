@@ -1,7 +1,7 @@
 // Service worker de Kiwi : l'appli s'installe sur l'écran d'accueil et se
 // charge vite. Le code du site est toujours pris en ligne en priorité
 // (pour que tout le monde ait la même version), le cache sert de secours.
-const VERSION = 'kiwi-10';
+const VERSION = 'kiwi-11';
 const SHELL = [
   './',
   'index.html',
@@ -23,6 +23,7 @@ const SHELL = [
   'js/games/connect4.js',
   'js/games/draw.js',
   'js/games/index.js',
+  'js/games/loyer.js',
   'js/games/onde.js',
   'js/games/pilepoil.js',
   'js/games/quiz.js',

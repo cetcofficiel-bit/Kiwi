@@ -6,8 +6,9 @@ import pilepoil from './pilepoil.js';
 import onde from './onde.js';
 import wolf from './wolf.js';
 import cards from './cards.js';
+import loyer from './loyer.js';
 
-export const GAME_LIST = [quiz, undercover, wolf, cards, draw, pilepoil, onde, connect4];
+export const GAME_LIST = [quiz, undercover, wolf, cards, draw, pilepoil, loyer, onde, connect4];
 export const GAMES = Object.fromEntries(GAME_LIST.map((g) => [g.id, g]));
 
 // Jeux annoncés mais pas encore jouables.
