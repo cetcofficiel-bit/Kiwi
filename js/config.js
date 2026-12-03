@@ -6,3 +6,8 @@ export const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiO
 
 export const APP_NAME = 'Kiwi';
 export const MAX_PLAYERS = 10;
+
+// Contact affiché dans les mentions légales (droits RGPD, signalements).
+// Mets ton adresse e-mail dans CONTACT_EMAIL pour qu'elle remplace le lien GitHub.
+export const CONTACT_EMAIL = '';
+export const CONTACT_URL = 'https://github.com/cetcofficiel-bit/Kiwi/issues';

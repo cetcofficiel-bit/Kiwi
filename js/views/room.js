@@ -112,7 +112,7 @@ export default {
           h('div', { class: 'seg', role: 'radiogroup', 'aria-label': st.label }, st.options.map((o) => h('button', {
             class: sets[st.key] === o ? 'on' : '', type: 'button', role: 'radio', 'aria-checked': sets[st.key] === o ? 'true' : 'false',
             onClick: () => { sfx.tick(); room.act('setting', { key: st.key, value: o }); },
-          }, `${o}${st.unit || ''}`))))),
+          }, `${st.labels?.[o] ?? o}${st.unit || ''}`))))),
         startBtn('start-btn'),
         !enough ? h('p', { class: 'muted center' }, `Il faut au moins ${gm.min} joueurs pour ${gm.name}.`) : null,
         calcNote(gm));

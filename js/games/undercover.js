@@ -1,5 +1,5 @@
-// UNDERCOVER : tout le monde a le même mot… sauf un joueur qui a un mot proche.
-// Chacun donne un indice, puis on vote pour éliminer l'undercover.
+// L'INFILTRÉ (id « undercover ») : tout le monde a le même mot… sauf un joueur qui a un mot proche.
+// Chacun donne un indice, puis on vote pour éliminer l'infiltré.
 import { h, icon } from '../dom.js';
 import { content, shuffle } from '../content.js';
 import { timer, btn, pack, unpack, norm, I } from '../ui.js';
@@ -14,7 +14,7 @@ let showWord = false;
 let lastKey = '';
 
 export default {
-  id: 'undercover', name: 'Undercover', color: '#33466B', min: 3, max: 10, tag: 'Bluff · 3 à 10',
+  id: 'undercover', name: 'L\'Infiltré', color: '#33466B', min: 3, max: 10, tag: 'Bluff · 3 à 10',
   desc: 'Tout le monde a le même mot, sauf un imposteur qui a un mot proche. Démasquez-le !',
   icon: '<svg viewBox="0 0 100 100"><path d="M20 40q30-26 60 0z" fill="#fff"/><rect x="12" y="38" width="76" height="8" rx="4" fill="#fff"/><circle cx="34" cy="60" r="11" fill="none" stroke="#5EEAD4" stroke-width="6"/><circle cx="66" cy="60" r="11" fill="none" stroke="#5EEAD4" stroke-width="6"/><path d="M45 60h10" stroke="#5EEAD4" stroke-width="6"/><path d="M34 80q16-8 32 0" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/></svg>',
   settings: [],
@@ -25,7 +25,7 @@ export default {
     const ids = shuffle(ctx.ids);
     const und = ids[(Math.random() * ids.length) | 0];
     const roles = Object.fromEntries(ids.map((id) => [id, id === und ? 'u' : 'c']));
-    // l'undercover ne commence jamais
+    // l'infiltré ne commence jamais
     const order = ids[0] === und ? [...ids.slice(1), und] : ids;
     return {
       phase: 'reveal', ids, alive: order, ready: {}, round: 1, clues: {}, turn: 0,
@@ -60,7 +60,7 @@ export default {
       const sec = unpack(g.secret);
       const cur = g.alive[g.turn];
       g.alive = g.alive.filter((id) => ctx.ids.includes(id));
-      if (gone.some((id) => sec.roles[id] === 'u')) return end(ctx, 'c', "L'undercover a quitté la partie");
+      if (gone.some((id) => sec.roles[id] === 'u')) return end(ctx, 'c', "L'infiltré a quitté la partie");
       if (g.alive.length <= 2) return end(ctx, 'u');
       if (g.phase === 'clue') { const i = g.alive.indexOf(cur); g.turn = i >= 0 ? i : Math.min(g.turn, g.alive.length - 1); if (i < 0) g.deadline = now + CLUE_MS; }
       return true;
@@ -119,7 +119,7 @@ export default {
         g.ready[me.id]
           ? h('p', { class: 'muted' }, `Prêt ! On attend les autres (${Object.keys(g.ready).length}/${g.alive.length})`)
           : btn("C'est bon, je l'ai", () => v.act('ready'), { cls: 'primary big' }),
-        h('p', { class: 'muted small' }, 'Tu ne sais pas si tu es l\'undercover : écoute bien les indices des autres.'));
+        h('p', { class: 'muted small' }, 'Tu ne sais pas si tu es l\'infiltré : écoute bien les indices des autres.'));
     }
 
     if (g.phase === 'out') {
@@ -171,7 +171,7 @@ export default {
     const voted = g.votes[me.id];
     return h('div', { class: 'uc', 'data-key': 'uc-vote' },
       h('div', { class: 'quiz-head' }, h('span', { class: 'pill dark' }, `Manche ${g.round} · Vote`), wordPill, h('span', { class: 'grow' }), timer(room, g.deadline, VOTE_MS)),
-      h('h2', { class: 'stage-title left' }, v.tv ? 'Votez sur vos téléphones !' : canVote ? "Qui est l'undercover ?" : 'Les survivants votent…'),
+      h('h2', { class: 'stage-title left' }, v.tv ? 'Votez sur vos téléphones !' : canVote ? "Qui est l'infiltré ?" : 'Les survivants votent…'),
       h('div', { class: 'vote-grid' },
         g.alive.map((id, i) => {
           const p = P(id);
@@ -189,7 +189,7 @@ export default {
   splash(v) {
     const g = v.g;
     if (g.phase === 'clue') return { key: `clue-${g.round}`, title: `Manche ${g.round}`, sub: 'Chacun donne un indice, à tour de rôle' };
-    if (g.phase === 'vote') return { key: `vote-${g.round}`, title: 'Place au vote !', sub: "Qui est l'undercover ?", color: '#F0466A' };
+    if (g.phase === 'vote') return { key: `vote-${g.round}`, title: 'Place au vote !', sub: "Qui est l'infiltré ?", color: '#F0466A' };
     return null;
   },
 
@@ -225,9 +225,9 @@ function end(ctx, side, why = null) {
   } else {
     g.winners = [und];
     ctx.score(und, 500 + 100 * g.round);
-    g.endTitle = "L'undercover gagne !";
+    g.endTitle = "L'infiltré gagne !";
   }
-  g.endSub = `Mot des civils : ${sec.civil} · Mot de l'undercover : ${sec.und}`;
+  g.endSub = `Mot des civils : ${sec.civil} · Mot de l'infiltré : ${sec.und}`;
   g.undId = und;
   ctx.finish();
   return true;

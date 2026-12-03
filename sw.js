@@ -1,7 +1,7 @@
 // Service worker de Kiwi : l'appli s'installe sur l'écran d'accueil et se
 // charge vite. Le code du site est toujours pris en ligne en priorité
 // (pour que tout le monde ait la même version), le cache sert de secours.
-const VERSION = 'kiwi-11';
+const VERSION = 'kiwi-12';
 const SHELL = [
   './',
   'index.html',
@@ -24,6 +24,10 @@ const SHELL = [
   'js/games/draw.js',
   'js/games/index.js',
   'js/games/loyer.js',
+  'js/loyer/sources.js',
+  'js/loyer/map.js',
+  'css/pages.css',
+  'legal.html',
   'js/games/onde.js',
   'js/games/pilepoil.js',
   'js/games/quiz.js',
@@ -54,7 +58,7 @@ self.addEventListener('activate', (e) => {
     .then(() => self.clients.claim()));
 });
 
-const CDN = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+const CDN = ['cdn.jsdelivr.net', 'fonts.bunny.net'];
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;

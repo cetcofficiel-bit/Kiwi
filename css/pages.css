@@ -1,0 +1,38 @@
+/* Pages annexes : dépôt d'un logement (loyer.html), mentions légales (legal.html) */
+body.pg { overflow: auto; height: auto; min-height: 100%; }
+body.pg [hidden] { display: none !important; }
+.pg-main { max-width: 860px; margin: 0 auto; padding: 22px 16px 60px; display: flex; flex-direction: column; gap: 16px; }
+.pg-hero h1 { font-size: clamp(1.9rem, 6vw, 2.8rem); margin: 6px 0 8px; }
+.pg-hero p { line-height: 1.45; margin: 0 0 8px; }
+.pg-back { font: 700 1rem var(--font-d); text-decoration: none; }
+.pg-card { border-radius: var(--r); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+.pg-card h2 { font-size: 1.4rem; margin: 6px 0 0; }
+.pg-card h2 small { font-size: .9rem; color: var(--ink2); }
+.pg-card h3 { font-size: 1.1rem; margin: 6px 0 0; }
+.pg-card p, .pg-card li { line-height: 1.5; }
+.pg-card ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.pg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 14px; }
+.pg-card label { display: flex; flex-direction: column; gap: 4px; font: 700 .85rem var(--font); color: var(--ink2); }
+.pg-card label.wide { grid-column: 1 / -1; }
+.pg-card input:not([type=checkbox]):not([type=file]), .pg-card select, .pg-card textarea { min-height: 44px; border-radius: 14px; border: 3px solid #fff; background: rgba(255, 255, 255, .92); padding: 6px 12px; font: 700 1rem var(--font); color: var(--ink); width: 100%; }
+.pg-card textarea { resize: vertical; }
+.pg-row { display: flex; align-items: center; gap: 8px; }
+.pg-check { flex-direction: row !important; align-items: flex-start; gap: 10px !important; font-weight: 700 !important; color: var(--ink) !important; line-height: 1.4; }
+.pg-check input { width: 20px; height: 20px; flex: none; margin-top: 2px; accent-color: var(--kiwi); }
+.pg-feat { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.pg-feat legend { font: 700 .85rem var(--font); color: var(--ink2); margin-bottom: 6px; }
+.pg-feat label { flex-direction: row; align-items: center; gap: 6px; color: var(--ink); }
+.pg-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.pg-photo { position: relative; border-radius: 14px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+.pg-photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.pg-photo select { border-radius: 0 !important; border: 0 !important; min-height: 36px !important; font-size: .85rem !important; }
+.pg-photo button { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: #fff; font: 700 1.1rem/1 var(--font-d); cursor: pointer; }
+.pg-status { font-weight: 700; color: var(--kiwi-d); margin: 0; }
+.pg-status.bad { color: #C0264A; }
+.pg-done { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.pg-done code { font-size: .9rem; background: #fff; padding: 2px 8px; border-radius: 8px; word-break: break-all; }
+.pg-foot { text-align: center; }
+.pg-toc { display: flex; flex-wrap: wrap; gap: 8px; }
+.pg-toc a { background: #fff; border-radius: 12px; padding: 6px 12px; font: 700 .9rem var(--font); text-decoration: none; }
+.pg-card table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+.pg-card td, .pg-card th { text-align: left; padding: 6px 8px; border-bottom: 1px solid #E3ECE6; vertical-align: top; }

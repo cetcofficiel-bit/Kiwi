@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kiwi · Propose ton logement (Loyer Mystère)</title>
+<meta name="theme-color" content="#DDF6E6">
+<link rel="icon" href="assets/kiwi.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.bunny.net/css?family=fredoka:500,600,700|nunito:600,700,800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/pages.css">
+<script type="module" src="js/loyer/submit.js"></script>
+</head>
+<body class="pg">
+<div id="bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+<main class="pg-main">
+  <header class="pg-hero">
+    <a class="pg-back" href="./">← Kiwi</a>
+    <h1>Propose ton logement</h1>
+    <p>Ton appart, ta maison ou ta chambre devient une manche de <b>Loyer Mystère</b> : tes potes devinent ton loyer. Seuls des <b>vrais logements</b> avec leur <b>vrai loyer</b> sont acceptés, et rien n'est publié avant vérification.</p>
+  </header>
+
+  <form class="pg-card glass" id="lp-form" novalidate>
+    <h2>Le logement</h2>
+    <div class="pg-grid">
+      <label>Type <select name="kind" required>
+        <option value="appartement">Appartement</option><option value="studio">Studio</option><option value="maison">Maison</option><option value="atypique">Atypique (loft, péniche, chambre…)</option>
+      </select></label>
+      <label>Pays <select name="country" id="lp-country">
+        <option value="FR">France</option><option value="BE">Belgique</option><option value="CH">Suisse</option><option value="LU">Luxembourg</option>
+        <option value="CA">Canada</option><option value="GB">Royaume-Uni</option><option value="US">États-Unis</option><option value="SG">Singapour</option>
+      </select></label>
+      <label class="wide">Ville <input name="city" id="lp-city" required maxlength="60" autocomplete="off" list="lp-cities" placeholder="ex. Nantes"></label>
+      <datalist id="lp-cities"></datalist>
+      <label class="wide">Quartier (facultatif, jamais d'adresse) <input name="quartier" maxlength="60" placeholder="ex. Île de Nantes"></label>
+      <label>Surface (m²) <input name="surface" type="number" min="5" max="2000" step="0.5" required></label>
+      <label>Pièces <input name="rooms" type="number" min="1" max="20" required></label>
+      <label>Étage <input name="floor" type="number" min="-1" max="80" placeholder="0 = RDC"></label>
+      <label>DPE <select name="dpe"><option value="">Je ne sais pas</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option></select></label>
+      <label>Loyer mensuel <span class="pg-row"><input name="rent" type="number" min="50" max="100000" required><b id="lp-cur">€</b></span></label>
+      <label>Année de ce loyer <input name="rent_year" type="number" min="2015" max="2100" required></label>
+      <label class="pg-check"><input type="checkbox" name="charges_included" checked> Charges comprises</label>
+      <label class="pg-check"><input type="checkbox" name="furnished"> Meublé</label>
+    </div>
+    <fieldset class="pg-feat"><legend>Équipements</legend>
+      <label><input type="checkbox" name="f" value="Ascenseur"> Ascenseur</label><label><input type="checkbox" name="f" value="Balcon"> Balcon</label>
+      <label><input type="checkbox" name="f" value="Terrasse"> Terrasse</label><label><input type="checkbox" name="f" value="Jardin"> Jardin</label>
+      <label><input type="checkbox" name="f" value="Parking"> Parking</label><label><input type="checkbox" name="f" value="Cave"> Cave</label>
+      <label><input type="checkbox" name="f" value="Piscine"> Piscine</label><label><input type="checkbox" name="f" value="Vue dégagée"> Vue dégagée</label>
+      <label><input type="checkbox" name="f" value="Colocation"> Colocation</label><label><input type="checkbox" name="f" value="Gardien"> Gardien</label>
+    </fieldset>
+    <label class="wide">Description (facultatif, 600 caractères : pas de nom, d'adresse ni de téléphone)
+      <textarea name="description" maxlength="600" rows="4" placeholder="Lumineux, refait à neuf, à 5 min du tram…"></textarea></label>
+
+    <h2>Les photos <small>(jusqu'à 8)</small></h2>
+    <p class="muted small">Uniquement des photos <b>prises par toi</b> (ou par quelqu'un qui t'a donné son accord). Pas de visages, de documents, de numéro de rue ni d'objets permettant de te reconnaître. Elles sont réduites et leurs données cachées (dont la position GPS) sont effacées avant l'envoi.</p>
+    <input type="file" id="lp-files" accept="image/jpeg,image/png,image/webp" multiple>
+    <div class="pg-photos" id="lp-photos"></div>
+    <div class="pg-grid">
+      <label>Auteur des photos (affiché) <input name="author" maxlength="60" placeholder="ton pseudo"></label>
+      <label>Licence des photos <select name="license">
+        <option value="Autorisation de diffusion dans Kiwi">Autorisation de diffusion dans Kiwi uniquement</option>
+        <option value="CC BY 4.0">Creative Commons BY 4.0 (réutilisable partout)</option>
+      </select></label>
+      <label>Ton pseudo (affiché avec l'annonce, facultatif) <input name="source_name" maxlength="60"></label>
+    </div>
+
+    <h2>Accords</h2>
+    <label class="pg-check"><input type="checkbox" name="c1" required> <span>C'est mon logement (ou j'ai l'accord de son occupant) et le loyer indiqué est le <b>vrai loyer</b>.</span></label>
+    <label class="pg-check"><input type="checkbox" name="c2" required> <span>Je suis l'auteur des photos (ou j'ai l'accord de leur auteur) et elles ne montrent ni visage, ni document, ni adresse.</span></label>
+    <label class="pg-check"><input type="checkbox" name="c3" required> <span>J'ai 15 ans ou plus (sinon, un parent est d'accord) et j'accepte la publication dans Kiwi après vérification. Je pourrai demander le retrait à tout moment (voir <a href="legal.html#confidentialite" target="_blank">confidentialité</a>).</span></label>
+    <button class="btn primary big" type="submit" id="lp-send">Envoyer mon logement</button>
+    <p class="pg-status" id="lp-status" role="status" aria-live="polite"></p>
+  </form>
+  <p class="pg-foot"><a href="legal.html">Mentions légales, confidentialité et licences</a></p>
+</main>
+</body>
+</html>

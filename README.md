@@ -9,17 +9,18 @@ Deux façons de jouer :
 | Jeu | Joueurs | Principe |
 |---|---|---|
 | Quiz Express | 1 à 10 | Questions chrono, plus tu réponds vite plus tu gagnes de points |
-| Undercover | 3 à 10 | Un imposteur a un mot proche des autres : démasquez-le |
+| L'Infiltré | 3 à 10 | Un imposteur a un mot proche des autres : démasquez-le |
 | Loup-Garou | 6 à 10 | Nuits (loups, voyante, sorcière) et jours (débat, vote). Rôles : Loup-Garou, Villageois, Voyante, Sorcière, Chasseur |
 | Carte Folle | 2 à 8 | Jeu de cartes de défausse (108 cartes, +2, Inversion, Passe, Jokers), « Folle ! » à la dernière carte |
 | Gribouille | 2 à 10 | Un joueur dessine, les autres devinent |
 | Pile Poil | 1 à 10 | Estimer un nombre (hauteur, année, distance…), le plus proche gagne |
 | Même Onde | 2 à 10 | Un guide donne un indice, les autres tournent l'aiguille du cadran vers la cible |
+| Loyer Mystère | 1 à 10 | Deviner le loyer d'un logement : vrais logements de la communauté, vrais loyers officiels de Singapour, ou annonces estimées (toujours signalées) |
 | 4 à la suite | 2 + public | Duel de jetons, les autres regardent |
 
 À venir : Blind Test.
 
-**NumWorks (expérimental)** : une calculatrice NumWorks peut rejoindre un salon comme un joueur via la page `numworks.html` (appli `kiwi.nwa` + liaison USB/WebUSB, 4 à la suite pour l'instant). Diagnostic : `usb-test.html`. Détails, protocole KiwiLink et procédure de test : [`numworks/README.md`](numworks/README.md).
+**NumWorks (expérimental)** : une calculatrice NumWorks peut rejoindre un salon comme un joueur via la page `numworks.html` (appli `kiwi.nwa` + liaison USB/WebUSB, tous les jeux sauf Loyer Mystère). Diagnostic : `usb-test.html`. Détails, protocole KiwiLink et procédure de test : [`numworks/README.md`](numworks/README.md).
 
 ## Comment ça marche
 
@@ -36,7 +37,7 @@ Deux façons de jouer :
 - **Carte Folle** : main en éventail, cartes qui volent vers la défausse, choix de couleur des Jokers, bouton « Contre-Folle » pour piéger un joueur qui a oublié d'annoncer sa dernière carte. Sur la TV : table, sièges et fil des actions.
 - Navigation façon console : flèches / manette, `Entrée`/`A` valider, `Échap`/`B` retour.
 - **Appli installable** (PWA) : `manifest.webmanifest` + `sw.js`. Après une modification des fichiers du site, augmenter `VERSION` dans `sw.js` (et ajouter les nouveaux fichiers à la liste `SHELL`).
-- Contenu : 330 questions, 85 paires Undercover, 126 mots à dessiner. Chaque appareil retient ce qu'il a déjà joué pour éviter les répétitions ; l'ordre des réponses du quiz est mélangé à chaque partie.
+- Contenu : 330 questions, 85 paires pour L'Infiltré, 126 mots à dessiner. Chaque appareil retient ce qu'il a déjà joué pour éviter les répétitions ; l'ordre des réponses du quiz est mélangé à chaque partie.
 
 ## Structure
 
@@ -54,6 +55,27 @@ js/sfx.js            sons synthétisés (WebAudio)
 ## Ajouter du contenu
 
 Dans Supabase, tables `quiz_questions`, `word_pairs`, `draw_words`, `number_questions` (Pile Poil) et `spectrums` (Même Onde), éditables depuis le tableau de bord.
+
+### Loyer Mystère : logements réels
+
+Trois sources, toujours affichées clairement dans le jeu (badge pendant la manche, source après la révélation) :
+
+| Source | Photos | Loyer | Base légale |
+|---|---|---|---|
+| Communauté (`loyer.html`) | vraies photos de l'occupant | vrai loyer | consentement du déposant (cases à cocher enregistrées), licence choisie pour chaque photo |
+| Partenaire (agence, bailleur…) | ses photos | vrai loyer | accord écrit du partenaire, à noter dans `data_license` |
+| Singapour (data.gov.sg, HDB) | aucune | vrai loyer déclaré | Singapore Open Data Licence 1.0, attribution affichée |
+| Estimé | façade dessinée | estimation | données publiques (Observatoire LocService), jamais présenté comme réel |
+
+**Modération** (aucune modification de code) : Supabase → Table Editor → `loyer_listings`. Les dépôts arrivent en `pending` ; vérifier les photos (Storage → `loyer-photos/<id>/`), puis passer `status` à `approved` (ou `rejected`). Les signalements arrivent dans `loyer_reports`. Retrait à la demande : supprimer la ligne (les photos liées dans la table sont supprimées en cascade ; effacer aussi le dossier du Storage).
+
+**Ajouter un partenaire** : insérer une ligne dans `loyer_listings` avec `source_type = 'partner'`, `source_name`, `source_url`, `data_license` (ex. « Accord écrit de l'agence X du 12/12/2026 »), `consent_rights = consent_publish = true`, `status = 'approved'`, puis ses photos (Storage + `loyer_photos` avec `author` et `license`).
+
+Règles de sécurité (RLS) : lecture limitée aux logements validés, dépôt anonyme toujours « en attente », photos privées tant que le logement n'est pas validé, aucune modification ni suppression possible côté visiteurs.
+
+## Légal
+
+Pages `legal.html` (mentions légales, confidentialité, crédits et licences) et `loyer.html` (dépôt). Contact : mettre une adresse dans `CONTACT_EMAIL` (`js/config.js`) pour remplacer le lien vers les « issues » GitHub. Polices servies par Bunny Fonts (UE), sans cookie ni mesure d'audience.
 
 ## Lancer en local
 

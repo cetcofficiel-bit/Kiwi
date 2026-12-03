@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kiwi · Mentions légales, confidentialité et licences</title>
+<meta name="theme-color" content="#DDF6E6">
+<link rel="icon" href="assets/kiwi.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.bunny.net/css?family=fredoka:500,600,700|nunito:600,700,800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/pages.css">
+<script type="module">
+  import { CONTACT_URL, CONTACT_EMAIL } from './js/config.js';
+  for (const a of document.querySelectorAll('[data-contact]')) {
+    if (CONTACT_EMAIL) { a.href = `mailto:${CONTACT_EMAIL}`; a.textContent = CONTACT_EMAIL; } else { a.href = CONTACT_URL; }
+  }
+</script>
+</head>
+<body class="pg">
+<div id="bg" aria-hidden="true"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+<main class="pg-main">
+  <header class="pg-hero">
+    <a class="pg-back" href="./">← Kiwi</a>
+    <h1>Mentions légales</h1>
+    <nav class="pg-toc" aria-label="Sommaire"><a href="#mentions">Mentions légales</a><a href="#confidentialite">Confidentialité</a><a href="#credits">Crédits et licences</a><a href="#signaler">Signaler un contenu</a></nav>
+  </header>
+
+  <section class="pg-card glass" id="mentions">
+    <h2>Mentions légales</h2>
+    <h3>Éditeur</h3>
+    <p>Kiwi est un site personnel, gratuit et sans publicité, édité à titre non professionnel par une personne physique sous le nom « cetcofficiel-bit ». Conformément à l'article 1-1, II de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique (LCEN), l'éditeur a communiqué ses éléments d'identification à l'hébergeur et peut ne publier que son pseudonyme.</p>
+    <p>Directeur de la publication : l'éditeur (« cetcofficiel-bit »). Contact : <a data-contact href="https://github.com/cetcofficiel-bit/Kiwi/issues">formulaire de contact (GitHub)</a>.</p>
+    <h3>Hébergement</h3>
+    <p>Site hébergé par <b>GitHub Pages</b> : GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis · +1 877 448 4820 · <a href="https://support.github.com" rel="noopener">support.github.com</a>.</p>
+    <p>Salons en temps réel et contenus (questions, mots, logements proposés) : <b>Supabase</b> (Supabase, Inc.), base de données hébergée dans l'Union européenne (Irlande).</p>
+    <h3>Propriété intellectuelle</h3>
+    <p>Le code, les illustrations, les sons et les textes de Kiwi sont des créations originales. Les jeux reprennent des mécaniques de jeux de société traditionnels (les règles d'un jeu ne sont pas protégées) sous des noms propres à Kiwi. Kiwi n'a aucun lien avec les éditeurs de jeux, applications ou sites cités dans les règles ou dans cette page. « NumWorks » est une marque de NumWorks ; l'appli Kiwi pour calculatrice est un projet indépendant, non affilié.</p>
+  </section>
+
+  <section class="pg-card glass" id="confidentialite">
+    <h2>Confidentialité et données personnelles</h2>
+    <p>Kiwi ne demande ni compte, ni e-mail, ni nom réel. Il n'y a <b>ni publicité, ni mesure d'audience, ni cookie</b>.</p>
+    <table>
+      <thead><tr><th>Donnée</th><th>Pourquoi</th><th>Où, combien de temps</th></tr></thead>
+      <tbody>
+        <tr><td>Pseudo, couleur et visage d'avatar, réglages</td><td>Te retrouver d'une partie à l'autre</td><td>Uniquement dans ton navigateur (stockage local), jusqu'à ce que tu l'effaces</td></tr>
+        <tr><td>Pseudo, avatar et actions de jeu dans un salon</td><td>Faire fonctionner la partie (intérêt légitime)</td><td>Transmis aux joueurs du salon via Supabase (UE) ; rien n'est enregistré dans une base : tout disparaît à la fin du salon</td></tr>
+        <tr><td>Logement proposé dans « Loyer Mystère » (ville, quartier, surface, loyer, photos, pseudo facultatif)</td><td>Le publier dans le jeu, avec ton consentement</td><td>Supabase (UE), jusqu'à ta demande de retrait. Jamais d'adresse : la position est celle de la commune, arrondie à environ 1 km ; les photos sont réduites et leurs métadonnées (dont la position GPS) effacées avant l'envoi</td></tr>
+        <tr><td>Signalements</td><td>Modérer les annonces</td><td>Supabase (UE), le temps du traitement</td></tr>
+      </tbody>
+    </table>
+    <p>Responsable du traitement : l'éditeur. Sous-traitant : Supabase, Inc. Les dépôts de logements ne sont visibles qu'après vérification par l'éditeur. Si tu as moins de 15 ans, demande l'accord d'un parent avant de proposer un logement.</p>
+    <h3>Services extérieurs chargés par le navigateur</h3>
+    <ul>
+      <li>Polices de caractères : Bunny Fonts (bunny.net, Union européenne), qui ne dépose pas de cookie.</li>
+      <li>Bibliothèque Supabase : servie par jsDelivr.</li>
+      <li>Cartes et photographies aériennes : Géoplateforme de l'IGN (France), OpenStreetMap (hors France).</li>
+      <li>Recherche de commune lors d'un dépôt : service de géocodage de l'IGN.</li>
+      <li>Loyers officiels de Singapour : data.gov.sg (seulement pendant les parties qui les utilisent).</li>
+    </ul>
+    <p>Ces services reçoivent techniquement ton adresse IP pour répondre à la requête.</p>
+    <h3>Tes droits</h3>
+    <p>Tu peux demander l'accès, la rectification ou la suppression de tes données (par exemple le retrait d'un logement, avec son numéro de dépôt) via le <a data-contact href="https://github.com/cetcofficiel-bit/Kiwi/issues">contact</a>. Tu peux aussi saisir la CNIL (<a href="https://www.cnil.fr" rel="noopener">cnil.fr</a>).</p>
+  </section>
+
+  <section class="pg-card glass" id="credits">
+    <h2>Crédits, sources et licences</h2>
+    <h3>Loyer Mystère</h3>
+    <ul>
+      <li><b>Logements réels de la communauté</b> : proposés par leurs occupants (ou par un partenaire ayant donné son accord écrit), avec leurs propres photos. L'auteur et la licence de chaque photo sont affichés sous la photo ; la source de l'annonce est affichée après la révélation du loyer.</li>
+      <li><b>Loyers officiels de Singapour</b> : « Contains information from Renting Out of Flats from Jan 2021 accessed on the date shown in the game from data.gov.sg which is made available under the terms of the <a href="https://data.gov.sg/open-data-licence" rel="noopener">Singapore Open Data Licence version 1.0</a>. » Loyers déclarés par les propriétaires (non vérifiés par HDB). Surfaces indiquées : valeurs typiques par type de logement, la source ne donnant que le type.</li>
+      <li><b>Annonces estimées</b> : logements imaginés par Kiwi, toujours signalés comme tels ; loyers calculés d'après les loyers moyens au m² 2025 (charges comprises) des villes de plus de 100 000 habitants publiés par l'Observatoire LocService.</li>
+      <li>Cartes et photographies aériennes : © IGN, Géoplateforme, <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence" rel="noopener">Licence Ouverte 2.0</a> ; hors France : © les contributeurs d'<a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> (ODbL).</li>
+      <li>Loyer Mystère est une création originale de Kiwi ; il n'a aucun lien avec RentGuessr, SeLoger ou leboncoin, et n'utilise aucune de leurs annonces.</li>
+    </ul>
+    <h3>Le reste de Kiwi</h3>
+    <ul>
+      <li>Polices Fredoka et Nunito : SIL Open Font License 1.1.</li>
+      <li>Bibliothèque supabase-js : licence MIT.</li>
+      <li>Questions, mots, illustrations et sons : créés pour Kiwi.</li>
+    </ul>
+  </section>
+
+  <section class="pg-card glass" id="signaler">
+    <h2>Signaler un contenu</h2>
+    <p>Une photo qui ne devrait pas être là, un faux loyer, un contenu choquant ? Utilise le bouton « Signaler cette annonce » dans le jeu, ou écris via le <a data-contact href="https://github.com/cetcofficiel-bit/Kiwi/issues">contact</a> en indiquant le contenu concerné. Les contenus manifestement illicites sont retirés dès que possible.</p>
+  </section>
+</main>
+</body>
+</html>

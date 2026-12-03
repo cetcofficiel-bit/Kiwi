@@ -78,7 +78,12 @@ export default {
       h('div', { class: 'salon-banner glass' },
         h('span', { class: 'salon-ico', 'aria-hidden': 'true', html: '<svg viewBox="0 0 64 40"><rect x="14" y="2" width="36" height="24" rx="5" fill="#1E3A2F"/><rect x="6" y="20" width="10" height="18" rx="3" fill="#5CB83F"/><rect x="48" y="20" width="10" height="18" rx="3" fill="#5CB83F"/><path d="M28 26h8l2 6H26z" fill="#1E3A2F"/></svg>' }),
         h('div', { class: 'grow' }, h('b', null, 'Mode Salon'), h('p', { class: 'muted' }, 'Ouvre Kiwi sur la TV ou un PC : le jeu s\'affiche en grand et vos téléphones deviennent les manettes.')),
-        btn('Ouvrir sur cet écran', () => { location.hash = `#/tv/${makeCode()}`; }, { cls: 'primary', ico: I.tv }))));
+        btn('Ouvrir sur cet écran', () => { location.hash = `#/tv/${makeCode()}`; }, { cls: 'primary', ico: I.tv })),
+      h('footer', { class: 'site-foot' },
+        h('a', { href: 'loyer.html' }, 'Propose ton logement (Loyer Mystère)'),
+        h('a', { href: 'legal.html' }, 'Mentions légales'),
+        h('a', { href: 'legal.html#confidentialite' }, 'Confidentialité'),
+        h('a', { href: 'legal.html#credits' }, 'Crédits et licences'))));
     // le navigateur peut proposer l'installation un peu après le chargement
     const off = pwa.onChange(() => { const slot = page.querySelector('.install-slot'); if (slot) { slot.textContent = ''; const c = installCard(); if (c) slot.appendChild(c); } });
     return off;

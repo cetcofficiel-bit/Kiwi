@@ -168,7 +168,7 @@ const onde = {
   },
 };
 
-// ---------------------------------------------------------------- Undercover
+// ---------------------------------------------------------------- L'Infiltré
 const undercover = {
   view(c) {
     const g = c.g;
@@ -181,7 +181,7 @@ const undercover = {
     if (g.phase === 'reveal') {
       return {
         key: 'uc-reveal', sub: 'Mémorise ton mot', deadline: g.deadline, total: 45000,
-        widgets: [myWord, text("Attention : l'undercover a un mot proche… et il ne le sait pas forcément !", TS.MUTED),
+        widgets: [myWord, text("Attention : l'infiltré a un mot proche… et il ne le sait pas forcément !", TS.MUTED),
           g.ready[c.me] ? text('Prêt ! On attend les autres…', TS.GOOD) : button(1, 'Je suis prêt')],
       };
     }
@@ -201,7 +201,7 @@ const undercover = {
       const others = g.alive.filter((id) => id !== c.me);
       const count = (id) => Object.values(g.votes).filter((t) => t === id).length;
       return {
-        key: `uc-vote-${g.round}`, sub: 'Qui est l’undercover ?', deadline: g.deadline, total: 45000,
+        key: `uc-vote-${g.round}`, sub: 'Qui est l’infiltré ?', deadline: g.deadline, total: 45000,
         widgets: [
           choices(3, others.map((id) => ({ label: c.name(id), color: c.P(id).color, right: (g.clues[g.round] || []).find((x) => x.id === id)?.w || '', value: id })), { selected: mine ? others.indexOf(mine) : null }),
           text(mine ? `Ton vote : ${c.name(mine)} (tu peux changer)` : 'Vote pour éliminer un joueur', TS.MUTED),
@@ -214,7 +214,7 @@ const undercover = {
     return {
       key: `uc-out-${g.round}`, sub, deadline: g.until,
       widgets: [text(`${c.name(o.id)} est éliminé${o.tie ? ' (égalité, tirage au sort)' : ''}`, TS.LARGE),
-        text(o.role === 'u' ? "C'était l'undercover !" : "C'était un civil…", o.role === 'u' ? TS.GOOD : TS.BAD), myWord],
+        text(o.role === 'u' ? "C'était l'infiltré !" : "C'était un civil…", o.role === 'u' ? TS.GOOD : TS.BAD), myWord],
     };
   },
   act(c, a) {
