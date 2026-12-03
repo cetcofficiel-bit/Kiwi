@@ -1398,3 +1398,39 @@ body.wolf-night .glass { background: rgba(255, 255, 255, .93); }
 /* pied de page de l'accueil */
 .site-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; padding: 18px 8px 8px; font: 700 .88rem var(--font); }
 .site-foot a { color: var(--ink2); }
+
+/* ---------- carte déplaçable (Vu du Ciel) ---------- */
+.sl { position: relative; overflow: hidden; width: 100%; height: 100%; background: #DDE7E1; touch-action: none; cursor: grab; outline: none; user-select: none; }
+.sl:active { cursor: grabbing; }
+.sl:focus-visible { box-shadow: inset 0 0 0 4px var(--kiwi); }
+.sl-tiles img { position: absolute; left: 0; top: 0; width: 256px; height: 256px; max-width: none; pointer-events: none; }
+.sl-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.sl-pins { position: absolute; inset: 0; pointer-events: none; }
+.sl-pin { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.sl-pin::before { content: ''; position: absolute; left: -9px; top: -24px; width: 18px; height: 18px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--c); border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
+.sl-pin.big::before { left: -12px; top: -32px; width: 24px; height: 24px; }
+.sl-pin.flag::before { border-radius: 4px; transform: none; left: -10px; top: -10px; width: 20px; height: 20px; background: #1E3A2F; border-color: #FFE27A; }
+.sl-pin b { position: absolute; left: 12px; top: -30px; white-space: nowrap; font: 700 .75rem var(--font); background: #fff; border-radius: 8px; padding: 1px 6px; box-shadow: 0 1px 3px rgba(0, 0, 0, .2); }
+.sl-zoom { position: absolute; top: 8px; left: 8px; display: flex; flex-direction: column; gap: 4px; }
+.sl-zoom button { width: 34px; height: 34px; border-radius: 10px; border: 0; background: #fff; font: 700 1.2rem/1 var(--font-d); cursor: pointer; box-shadow: 0 2px 0 rgba(0, 0, 0, .15); }
+.sl-credit { position: absolute; right: 0; bottom: 0; padding: 1px 6px; background: rgba(255, 255, 255, .8); font: 600 .65rem var(--font); color: var(--ink2); }
+.geo { display: flex; flex-direction: column; flex: 1; gap: 12px; }
+.geo-stage { position: relative; height: max(380px, calc(100vh - 300px)); border-radius: var(--r-xl); overflow: hidden; box-shadow: 0 6px 0 rgba(0, 0, 0, .12); }
+.geo-view-slot { position: absolute; inset: 0; }
+.geo-guess { position: absolute; right: 12px; bottom: 12px; width: 300px; height: 250px; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 6px 18px rgba(0, 0, 0, .3); transition: width .25s, height .25s; z-index: 2; }
+.geo-stage.big-map .geo-guess, .geo-guess:hover, .geo-guess:focus-within { width: min(640px, 62%); height: min(480px, 80%); }
+.geo-guess-slot { flex: 1; min-height: 0; }
+.geo-guess-bar { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 8px; }
+.geo-guess-bar .btn { min-height: 40px; }
+.geo-sent { font: 700 .95rem var(--font-d); color: var(--kiwi-d); padding: 0 8px; }
+.geo-reveal-card { align-self: center; display: flex; flex-direction: column; align-items: center; border-radius: 20px; padding: 10px 26px; }
+.geo-reveal-card b { font: 700 clamp(1.3rem, 3.5vw, 2rem) var(--font-d); text-align: center; }
+.geo-reveal-slot { height: max(300px, calc(100vh - 470px)); border-radius: var(--r-xl); overflow: hidden; }
+.geo.tv .geo-stage { height: calc(100vh - 220px); }
+@media (max-width: 700px) {
+  .geo-stage { height: auto; display: flex; flex-direction: column; overflow: visible; box-shadow: none; gap: 10px; }
+  .geo-view-slot { position: relative; height: 42vh; border-radius: 18px; overflow: hidden; }
+  .geo-guess, .geo-stage.big-map .geo-guess, .geo-guess:hover, .geo-guess:focus-within { position: relative; right: auto; bottom: auto; width: 100%; height: 44vh; }
+  .geo-expand { display: none; }
+  .geo-reveal-slot { height: 46vh; }
+}
