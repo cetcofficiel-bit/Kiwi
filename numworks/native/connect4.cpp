@@ -9,6 +9,10 @@ constexpr int kBoardX = (scr::W - kCols * kCell) / 2, kBoardY = 54;
 constexpr int kRadius = 11;
 
 static uint8_t drawnBoard[42];
+// coup affiché d'avance (avant la réponse de l'hôte), -1 si aucun
+static int predicted;
+static bool predictedOn;
+static uint16_t predictedVersion;
 static uint8_t drawnLine[6];
 static int drawnCursor = -1;
 static bool drawnValid = false;
@@ -134,6 +138,18 @@ bool connect4Key(eadk_event_t e) {
     size_t n = kl::encodeAction(p, sizeof(p), kl::GAME_CONNECT4, kl::ACTION_C4_DROP, &column, 1);
     send(kl::PLAYER_ACTION, p, n);
     st.waitingDrop = true;
+    // affichage immédiat du jeton dans la case où il va tomber (l'hôte confirme ensuite)
+    for (int r = kRows - 1; r >= 0; r--) {
+      int cell = r * kCols + st.cursor;
+      if (st.c4.board[cell] == 0) {
+        predicted = cell; predictedOn = true; predictedVersion = st.c4.version;
+        st.c4.board[cell] = (uint8_t)(st.c4.me + 1);
+        drawnBoard[cell] = st.c4.board[cell];
+        drawCell(cell);
+        break;
+      }
+    }
+    drawCursor();
     drawStatus();
     return true;
   }
@@ -142,6 +158,13 @@ bool connect4Key(eadk_event_t e) {
 
 // Appelée par main.cpp à chaque nouvel état reçu
 void connect4Updated(bool screenChanged) {
+  // un état encore antérieur à notre coup : on garde le jeton affiché d'avance
+  if (predictedOn && st.c4.version == predictedVersion && st.c4.board[predicted] == 0 && myTurn()) {
+    st.c4.board[predicted] = (uint8_t)(st.c4.me + 1);
+    if (st.screen == Screen::Connect4) drawConnect4(screenChanged);
+    return;
+  }
+  predictedOn = false;
   st.waitingDrop = false;
   if (st.c4.board[st.cursor] != 0) {  // colonne pleine : on se décale
     for (int c = 0; c < kCols; c++) if (st.c4.board[c] == 0) { st.cursor = c; break; }
@@ -150,6 +173,13 @@ void connect4Updated(bool screenChanged) {
 }
 
 void connect4Invalidate() { drawnValid = false; }
+
+void connect4Revert() {
+  if (!predictedOn) return;
+  predictedOn = false;
+  st.c4.board[predicted] = 0;
+  if (st.screen == Screen::Connect4) { drawnBoard[predicted] = 0; drawCell(predicted); drawCursor(); }
+}
 
 // Rafraîchit seulement le compte à rebours (une fois par seconde)
 void connect4Tick() { if (st.screen == Screen::Connect4) drawStatus(); }

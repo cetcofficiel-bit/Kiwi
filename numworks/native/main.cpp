@@ -68,9 +68,21 @@ static void onMessage(const kl::Frame& f, void*) {
       if (st.screen == Screen::Connect4) st.dirty = false;  // déjà dessiné
       break;
     }
+    case kl::VIEW:
+      genericReceive(f.payload, f.length);
+      onRoomState();
+      break;
+    case kl::IMAGE:
+      genericImage(f.payload, f.length);
+      break;
     case kl::ERROR: {
       kl::ErrorMsg e;
-      if (kl::decodeError(f.payload, f.length, e)) { st.waitingDrop = false; toast(e.message[0] ? e.message : "Erreur", 3000); }
+      if (kl::decodeError(f.payload, f.length, e)) {
+        if (st.waitingDrop) connect4Revert();
+        st.waitingDrop = false;
+        genericError();
+        toast(e.message[0] ? e.message : "Erreur", 2500);
+      }
       break;
     }
     default:
@@ -90,7 +102,7 @@ extern "C" int main(int, char**) {
   static uint8_t buf[512];
 
   bool running = true;
-  uint32_t lastSecond = 0, lastKey = 0;
+  uint32_t lastSecond = 0, lastKey = 0, lastQuarter = 0, damaged = 0, lastResync = 0;
   while (running) {
     // 1. USB : branchement, puis traitement des requêtes de l'hôte
     bool plugged = usb::cablePlugged();
@@ -100,17 +112,22 @@ extern "C" int main(int, char**) {
       if (plugged) usb::connect();
       else { usb::disconnect(); st.bridge = false; theLink.reset(); }
     }
-    for (int k = 0; k < 256; k++) usb::poll();
+    for (int k = 0; k < 64; k++) usb::poll();
     bool ready = usb::configured();
     if (ready != st.usbReady) { st.usbReady = ready; st.dirty = true; if (ready) sendHello(); }
 
     // 2. octets reçus -> KiwiLink
     size_t n = usb::read(buf, sizeof(buf));
     if (n) theLink.receive(buf, n, now());
+    // message abîmé en route : on redemande tout de suite l'état complet
+    if (theLink.damaged() != damaged) {
+      damaged = theLink.damaged();
+      if (st.bridge && now() - lastResync > 300) { send(kl::RESYNC, nullptr, 0); lastResync = now(); }
+    }
 
     // 3. clavier (sans attendre), pas à chaque tour : l'USB passe en priorité
     uint32_t t = now();
-    if (t - lastKey >= 15) {
+    if (t - lastKey >= 10) {
       lastKey = t;
       int32_t timeout = 0;
       eadk_event_t e = eadk_event_get(&timeout);
@@ -133,11 +150,12 @@ extern "C" int main(int, char**) {
 
     // 5. affichage
     if (st.dirty) render();
+    if (t - lastQuarter >= 250) { lastQuarter = t; genericTick(); }
     if (t - lastSecond >= 1000) {
       lastSecond = t;
       connect4Tick();
       if (st.screen == Screen::Home) st.dirty = true;  // compteurs USB à jour
-      if (st.toast[0] && t >= st.toastUntil) { st.toast[0] = 0; if (st.screen != Screen::Connect4) st.dirty = true; }
+      if (st.toast[0] && t >= st.toastUntil) { st.toast[0] = 0; if (st.screen != Screen::Connect4 && st.screen != Screen::Generic) st.dirty = true; }
     }
   }
   if (st.haveRoom) send(kl::LEAVE_ROOM, nullptr, 0);

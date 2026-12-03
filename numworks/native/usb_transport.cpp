@@ -131,6 +131,11 @@ static struct {
   bool zlpNeeded;
   uint8_t pendingAddress;
   uint8_t buffer[kMaxTransfer];
+  // Échanges numérotés (wValue) : un envoi répété par l'hôte après une erreur n'est pas
+  // compté deux fois, et une lecture répétée renvoie le même morceau au lieu de le perdre.
+  uint16_t lastWriteSeq, lastReadSeq, readLen;
+  bool writeDuplicate;
+  uint8_t readChunk[kMaxTransfer];
   Stats stats;
 } s;
 
@@ -328,9 +333,17 @@ static bool processSetupIn(uint16_t max, uint16_t* length) {
     if (r.bRequest == kMsVendorCode && r.wIndex == 0x0004) { *length = copyDescriptor(kMsCompatId, sizeof(kMsCompatId), max); return true; }
     if (r.bRequest == kMsVendorCode && r.wIndex == 0x0007) { *length = copyDescriptor(kMsOs20Set, sizeof(kMsOs20Set), max); return true; }
     if (r.bRequest == kReqRead) {
-      uint16_t n = tx.pop(s.buffer, max);
-      if (!n) s.stats.readsEmpty++;
-      s.stats.bytesOut += n;
+      if (r.wValue != 0 && r.wValue == s.lastReadSeq) {
+        // l'hôte n'a pas reçu le morceau précédent : on le renvoie tel quel
+        s.stats.readRepeats++;
+      } else {
+        s.readLen = (uint16_t)tx.pop(s.readChunk, max);
+        s.lastReadSeq = r.wValue;
+        if (!s.readLen) s.stats.readsEmpty++;
+        s.stats.bytesOut += s.readLen;
+      }
+      uint16_t n = s.readLen < max ? s.readLen : max;
+      for (uint16_t i = 0; i < n; i++) s.buffer[i] = s.readChunk[i];
       *length = n;
       return true;
     }
@@ -392,7 +405,8 @@ static void readAndDispatchSetupPacket() {
   }
   // Données de l'hôte vers la calculatrice : seule notre requête d'écriture est acceptée
   uint8_t type = (s.req.bmRequestType >> 5) & 3;
-  if (type != 2 || s.req.bRequest != kReqWrite || s.req.wLength > kMaxTransfer || s.req.wLength > rx.free()) {
+  s.writeDuplicate = type == 2 && s.req.wValue != 0 && s.req.wValue == s.lastWriteSeq;
+  if (type != 2 || s.req.bRequest != kReqWrite || s.req.wLength > kMaxTransfer || (!s.writeDuplicate && s.req.wLength > rx.free())) {
     if (s.req.wLength > rx.free()) s.stats.overflow++;
     stall();
     return;
@@ -419,19 +433,23 @@ static void processOutPacket() {
       break;
     case State::LastDataOut:
       if (receiveSomeData() < 0) break;
-      rx.push(s.buffer, s.transferLength);  // place vérifiée au moment du SETUP
-      s.stats.bytesIn += s.transferLength;
+      if (s.writeDuplicate) s.stats.writeRepeats++;
+      else {
+        rx.push(s.buffer, s.transferLength);  // place vérifiée au moment du SETUP
+        s.lastWriteSeq = s.req.wValue;
+        s.stats.bytesIn += s.transferLength;
+      }
       writePacket(nullptr, 0);  // statut
       s.state = State::StatusIn;
       break;
-    case State::StatusOut:
+    default:
+      // Statut de l'hôte (paquet vide) après une lecture. On l'accepte dans tous les
+      // états : bloquer ici ferait échouer côté PC un échange pourtant réussi.
       readPacket(nullptr, 0);
       s.state = State::Idle;
       s.stats.statusOut++;
       if (g_cur && !g_cur->result) g_cur->result = 1;
       break;
-    default:
-      stall();
   }
 }
 
@@ -449,7 +467,7 @@ static void processInPacket() {
       if (g_cur && !g_cur->result) g_cur->result = 1;
       break;
     default:
-      stall();
+      break;  // fin d'émission d'un échange déjà clos : rien à faire
   }
 }
 
@@ -474,30 +492,38 @@ void disconnect() {
 bool connected() { return s.connected; }
 bool configured() { return s.connected && s.configuration != 0; }
 
-void poll() {
-  if (!s.connected) return;
-  s.stats.polls++;
-  uint32_t intsts = GINTSTS;
-
-  if (intsts & GINTSTS_RXFLVL) {
+// Un « tour » de traitement : d'abord la fin d'émission (elle a toujours eu lieu
+// avant ce que l'hôte envoie ensuite), puis une entrée de la FIFO de réception.
+static bool step() {
+  bool any = false;
+  if (DIEPINT0 & DIEPINT_XFRC) {
+    s.stats.inDone++;
+    setBits(DIEPINT0, DIEPINT_XFRC);
+    processInPacket();
+    any = true;
+  }
+  if (GINTSTS & GINTSTS_RXFLVL) {
     s.stats.rxEvents++;
+    any = true;
     uint32_t st = GRXSTSP;  // lecture = retrait de l'entrée de la FIFO
     uint32_t pktsts = (st >> 17) & 0xF;
-    if (pktsts == 3 || pktsts == 4) return;  // fin de transaction OUT / SETUP : pas de données
+    if (pktsts == 3 || pktsts == 4) return true;  // fin de transaction OUT / SETUP : pas de données
     if (pktsts == 6 && ((DIEPTSIZ0 >> 19) & 0x3)) flushTxFifo();  // SETUP alors qu'un paquet attend
     s.receivedPacketSize = (st >> 4) & 0x7FF;
     if (pktsts == 6) readAndDispatchSetupPacket();
     else if (pktsts == 2) processOutPacket();
     discardUnreadData();
   }
+  return any;
+}
 
-  if (DIEPINT0 & DIEPINT_XFRC) {
-    s.stats.inDone++;
-    processInPacket();
-    setBits(DIEPINT0, DIEPINT_XFRC);
-  }
+void poll() {
+  if (!s.connected) return;
+  s.stats.polls++;
+  // on vide tout ce qui attend (borné : la boucle principale garde la main)
+  for (int k = 0; k < 8 && step(); k++) {}
 
-  if (intsts & GINTSTS_ENUMDNE) {  // remise à zéro du bus / énumération
+  if (GINTSTS & GINTSTS_ENUMDNE) {  // remise à zéro du bus / énumération
     setBits(GINTSTS, GINTSTS_ENUMDNE);
     DCFG = DCFG & ~(0x7Fu << 4);
     flushTxFifo();
@@ -505,6 +531,7 @@ void poll() {
     endpointSetup();
     s.configuration = 0;
     s.state = State::Idle;
+    s.lastWriteSeq = s.lastReadSeq = s.readLen = 0;
     s.stats.resets++;
   }
 }

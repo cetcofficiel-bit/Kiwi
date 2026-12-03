@@ -209,7 +209,7 @@ export class Room {
     this.emit('state', this.state);
     if (!this._pending) {
       this._pending = true;
-      setTimeout(() => { this._pending = false; this._send(); }, 40);
+      setTimeout(() => { this._pending = false; this._send(); }, 20);
     }
   }
 

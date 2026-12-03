@@ -4,6 +4,9 @@
 //   requête vendeur 0x4B ('K'), hôte -> calculatrice : octets KiwiLink (<= 512)
 //   requête vendeur 0x4C ('L'), calculatrice -> hôte : octets en attente (<= 512, 0 si rien)
 //   requête vendeur 0x4D ('M'), calculatrice -> hôte : état du transport (diagnostic)
+// wValue des requêtes 0x4B / 0x4C : numéro d'échange (1 à 65535, 0 = sans numéro).
+// Même numéro que le précédent = répétition après une erreur : l'envoi n'est pas
+// recompté, la lecture renvoie le même morceau.
 //
 // ⚠ Rien de tout ça n'est documenté par NumWorks. Le code reproduit la séquence de
 // registres de la pile USB d'Epsilon (qui s'exécute elle aussi en mode non privilégié)
@@ -27,7 +30,7 @@ struct Stats {
   uint32_t polls, setups, resets, stalls, bytesIn, bytesOut, readsEmpty, overflow;
   uint8_t lastRequest, lastRequestType;
   uint8_t address, configuration;
-  uint32_t rxEvents, inDone, writeBusy, statusOut;
+  uint32_t rxEvents, inDone, writeBusy, statusOut, writeRepeats, readRepeats;
 };
 
 // Journal des dernières requêtes de l'hôte (diagnostic de l'énumération)

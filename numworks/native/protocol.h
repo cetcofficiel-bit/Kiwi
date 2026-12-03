@@ -16,13 +16,22 @@ constexpr int kMaxFrame = kHeader + kMaxPayload + 2;
 enum Msg : uint8_t {
   HELLO = 0x01, JOIN_ROOM = 0x02, LEAVE_ROOM = 0x03, ROOM_STATE = 0x04, PLAYER_ACTION = 0x05,
   PLAYER_LIST = 0x06, ACK = 0x07, ERROR = 0x08, PING = 0x09, PONG = 0x0A, GAME_STATE = 0x0B, RESYNC = 0x0C,
+  VIEW = 0x0D, IMAGE = 0x0E,
 };
 enum Err : uint8_t { ERR_VERSION = 1, ERR_FRAME = 2, ERR_UNKNOWN_TYPE = 3, ERR_NOT_IN_ROOM = 4, ERR_REFUSED = 5, ERR_UNSUPPORTED_GAME = 6, ERR_ROOM_NOT_FOUND = 7 };
 enum Role : uint8_t { ROLE_CALCULATOR = 1, ROLE_BRIDGE = 2 };
-enum Game : uint8_t { GAME_NONE = 0, GAME_CONNECT4 = 1 };
+enum Game : uint8_t { GAME_NONE = 0, GAME_CONNECT4 = 1, GAME_GENERIC = 0x20 };
 enum Action : uint8_t { ACTION_C4_DROP = 1 };
 enum RoomPhase : uint8_t { ROOM_NONE = 0, ROOM_LOBBY = 1, ROOM_INTRO = 2, ROOM_GAME = 3, ROOM_RESULTS = 4 };
 enum C4Phase : uint8_t { C4_PLAY = 2, C4_ROUND_OVER = 3, C4_FINISHED = 4 };
+// Écrans génériques (voir numworks/protocol.js) : éléments, drapeaux, styles, actions
+enum WidgetKind : uint8_t { W_TEXT = 1, W_CHOICES = 2, W_INPUT = 3, W_SLIDER = 4, W_BUTTON = 5, W_HAND = 6, W_CARD = 7, W_ROWS = 8, W_CANVAS = 9 };
+enum WidgetFlag : uint8_t { WF_ACTIVE = 1, WF_NUMBERED = 2, WF_GRID = 4, WF_DONE = 8 };
+enum TextStyle : uint8_t { TS_NORMAL = 0, TS_LARGE = 1, TS_MUTED = 2, TS_CARD = 3, TS_TITLE = 4, TS_GOOD = 5, TS_BAD = 6, TS_SECRET = 7 };
+enum ItemFlag : uint8_t { IF_DISABLED = 1, IF_GOOD = 2, IF_BAD = 4, IF_ME = 8, IF_BOLD = 16 };
+enum UiAction : uint8_t { UI_CHOOSE = 1, UI_TEXT = 2, UI_SLIDE = 3, UI_PRESS = 4, UI_CARD = 5, UI_STROKE = 6 };
+enum StrokeOp : uint8_t { STROKE_START = 0, STROKE_ADD = 1, STROKE_END = 2, STROKE_UNDO = 3, STROKE_CLEAR = 4 };
+constexpr int kCanvasW = 100, kCanvasH = 75;
 
 bool isReliable(uint8_t type);
 uint16_t crc16(const uint8_t* data, size_t len, uint16_t crc = 0xFFFF);
@@ -145,6 +154,8 @@ class Link {
   uint32_t lastRx = 0;
   int32_t rtt = -1;
   uint32_t sent = 0, received = 0, retransmits = 0, duplicates = 0, lost = 0;
+  // octets jetés ou trames abîmées à la réception (déclenche une demande d'état complet)
+  uint32_t damaged() const { return m_dec.badCrc + m_dec.dropped; }
 
  private:
   static void onFrame(const Frame& f, void* ctx);
@@ -152,9 +163,9 @@ class Link {
   bool seen(uint16_t seq);
 
   struct Pending { bool used; uint8_t type; uint16_t seq; uint8_t tries; uint32_t at; uint16_t len; uint8_t frame[kMaxFrame]; };
-  static constexpr int kPending = 4;
+  static constexpr int kPending = 8;
   static constexpr int kSeen = 32;
-  static constexpr uint32_t kAckTimeout = 400;
+  static constexpr uint32_t kAckTimeout = 200;
   static constexpr uint8_t kRetries = 5;
 
   WriteFn m_write;

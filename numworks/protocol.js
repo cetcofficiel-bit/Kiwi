@@ -23,6 +23,7 @@ export const KL_MAX_FRAME = KL_HEADER + KL_MAX_PAYLOAD + 2;
 export const MSG = {
   HELLO: 0x01, JOIN_ROOM: 0x02, LEAVE_ROOM: 0x03, ROOM_STATE: 0x04, PLAYER_ACTION: 0x05,
   PLAYER_LIST: 0x06, ACK: 0x07, ERROR: 0x08, PING: 0x09, PONG: 0x0a, GAME_STATE: 0x0b, RESYNC: 0x0c,
+  VIEW: 0x0d, IMAGE: 0x0e,
 };
 export const MSG_NAME = Object.fromEntries(Object.entries(MSG).map(([k, v]) => [v, k]));
 
@@ -32,10 +33,38 @@ export const RELIABLE = new Set([MSG.JOIN_ROOM, MSG.LEAVE_ROOM, MSG.PLAYER_ACTIO
 
 export const ERR = { VERSION: 1, FRAME: 2, UNKNOWN_TYPE: 3, NOT_IN_ROOM: 4, REFUSED: 5, UNSUPPORTED_GAME: 6, ROOM_NOT_FOUND: 7 };
 export const ROLE = { CALCULATOR: 1, BRIDGE: 2 };
-export const GAME = { NONE: 0, CONNECT4: 1 };
+export const GAME = { NONE: 0, CONNECT4: 1, GENERIC: 0x20 };
 export const ACTION = { C4_DROP: 1 };
 export const ROOM_PHASE = { NONE: 0, LOBBY: 1, INTRO: 2, GAME: 3, RESULTS: 4 };
 export const C4_PHASE = { PLAY: 2, ROUND_OVER: 3, FINISHED: 4 };
+
+// ---------- écrans génériques (VIEW) ----------
+// La passerelle décrit l'écran du joueur avec quelques éléments simples ; l'appli
+// les dessine et renvoie des actions génériques. Chaque jeu Kiwi a son adaptateur
+// (adapters.js) : la calculatrice n'a pas besoin de connaître les règles.
+export const W = { TEXT: 1, CHOICES: 2, INPUT: 3, SLIDER: 4, BUTTON: 5, HAND: 6, CARD: 7, ROWS: 8, CANVAS: 9 };
+// drapeaux communs : interactif, numéroté (touches 1 à 9) / principal, en grille 2 x 2, déjà envoyé
+export const WF = { ACTIVE: 1, NUMBERED: 2, GRID: 4, DONE: 8 };
+// styles de TEXT
+export const TS = { NORMAL: 0, LARGE: 1, MUTED: 2, CARD: 3, TITLE: 4, GOOD: 5, BAD: 6, SECRET: 7 };
+// drapeaux d'une ligne (CHOICES / ROWS) : désactivée, bonne, mauvaise, moi, en gras
+export const IF = { DISABLED: 1, GOOD: 2, BAD: 4, ME: 8, BOLD: 16 };
+// actions génériques de la calculatrice (PLAYER_ACTION, jeu GENERIC)
+export const UI = { CHOOSE: 1, TEXT: 2, SLIDE: 3, PRESS: 4, CARD: 5, STROKE: 6 };
+export const STROKE = { START: 0, ADD: 1, END: 2, UNDO: 3, CLEAR: 4 };
+// Carte Folle : couleurs et symboles transmis tels quels (un octet chacun)
+export const CARD_COLORS = 'rygbw';
+// toile de dessin (Gribouille) : 100 x 75 pixels, 4 bits par pixel, palette fixe
+export const CANVAS_W = 100, CANVAS_H = 75;
+export const PALETTE = ['#FFFFFF', '#1E3A2F', '#F0466A', '#FF8A3D', '#FFC23D', '#5CB83F', '#4C8DFF', '#A78BFA', '#8B5A2B'];
+
+// Empreinte 16 bits d'une clé d'écran (FNV-1a) : quand elle change, la calculatrice
+// remet à zéro la sélection et la saisie.
+export function viewKey(str) {
+  let h = 0x811c9dc5;
+  for (const ch of te.encode(String(str))) { h ^= ch; h = Math.imul(h, 0x01000193) >>> 0; }
+  return ((h >>> 16) ^ h) & 0xffff || 1;
+}
 
 // ---------- CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF) ----------
 const CRC_TABLE = (() => {
@@ -212,6 +241,119 @@ export function rgb565(hex) {
   if (!m) return 0;
   const v = parseInt(m[1], 16);
   return (((v >> 19) & 0x1f) << 11) | (((v >> 10) & 0x3f) << 5) | ((v >> 3) & 0x1f);
+}
+
+// ---------- VIEW : encodage avec budget ----------
+// Le message doit tenir dans KL_MAX_PAYLOAD : si besoin on raccourcit les textes, puis
+// on retire les éléments non interactifs en partant de la fin.
+function encWidget(w, x, lim) {
+  x.u8(w.k).u8(w.id || 0).u8(w.flags || 0);
+  const t = (s, m) => x.str(s, Math.max(4, Math.min(m, lim)));
+  switch (w.k) {
+    case W.TEXT: x.u8(w.style || 0).u16(w.color ? rgb565(w.color) : 0); t(w.text, 200); break;
+    case W.CHOICES: case W.ROWS: {
+      const items = (w.items || []).slice(0, w.k === W.ROWS ? 10 : 12);
+      if (w.k === W.CHOICES) x.u8(w.selected ?? 0xff);
+      x.u8(items.length);
+      for (const it of items) { x.u16(it.color ? rgb565(it.color) : 0).u8(it.flags || 0); t(it.label, 30); t(it.right || '', 12); }
+      break;
+    }
+    case W.INPUT: x.u8(w.mode || 0).u8(w.maxLen || 24); t(w.placeholder || '', 30); t(w.unit || '', 12); break;
+    case W.SLIDER: {
+      x.u8(Math.round(w.value ?? 50)).u8(w.target == null ? 0xff : Math.round(w.target)); t(w.left, 20); t(w.right, 20);
+      const marks = (w.marks || []).slice(0, 10);
+      x.u8(marks.length);
+      for (const m of marks) x.u8(Math.round(m.v)).u16(rgb565(m.color));
+      break;
+    }
+    case W.BUTTON: t(w.label, 24); break;
+    case W.HAND: {
+      const cards = (w.cards || []).slice(0, 40);
+      x.u8(cards.length);
+      for (const c of cards) x.u8(CARD_COLORS.indexOf(c.c)).u8(c.v.charCodeAt(0)).u8(c.ok ? 1 : 0).u8(c.i);
+      break;
+    }
+    case W.CARD: x.u8(CARD_COLORS.indexOf(w.card.c)).u8(w.card.v.charCodeAt(0)).u8(CARD_COLORS.indexOf(w.color)).u8(w.dir < 0 ? 1 : 0).u8(Math.min(255, w.deck || 0)); t(w.info || '', 30); break;
+    case W.CANVAS: x.u8(CANVAS_W).u8(CANVAS_H); break;
+    default: throw new Error(`élément inconnu ${w.k}`);
+  }
+}
+
+export function encodeView(v) {
+  let widgets = [...(v.widgets || [])].filter(Boolean);
+  for (let lim = 200; ; lim = Math.max(8, lim >> 1)) {
+    try {
+      const x = new Writer();
+      x.u16(v.key & 0xffff).u16(v.version & 0xffff).u16(v.accent ? rgb565(v.accent) : 0);
+      x.str(v.title || '', 22).str(v.sub || '', Math.min(48, Math.max(12, lim)));
+      x.u16(v.seconds == null ? 0xffff : Math.max(0, Math.min(0xfffe, Math.round(v.seconds))));
+      x.u16(v.total == null ? 0xffff : Math.max(1, Math.min(0xfffe, Math.round(v.total))));
+      x.u8(Math.min(widgets.length, 16));
+      for (const w of widgets.slice(0, 16)) encWidget(w, x, lim);
+      return x.done();
+    } catch (e) {
+      if (!(e instanceof RangeError)) throw e;
+      if (lim <= 8) {
+        const i = widgets.map((w) => !(w.flags & WF.ACTIVE)).lastIndexOf(true);
+        if (i < 0) throw e;
+        widgets = widgets.filter((_, k) => k !== i);
+      }
+    }
+  }
+}
+
+export function decodeView(b) {
+  const r = new Reader(b);
+  const v = { key: r.u16(), version: r.u16(), accent: r.u16(), title: r.str(), sub: r.str(), seconds: r.u16(), total: r.u16(), widgets: [] };
+  const n = r.u8();
+  for (let i = 0; i < n; i++) {
+    const w = { k: r.u8(), id: r.u8(), flags: r.u8() };
+    switch (w.k) {
+      case W.TEXT: w.style = r.u8(); w.color = r.u16(); w.text = r.str(); break;
+      case W.CHOICES: case W.ROWS: {
+        if (w.k === W.CHOICES) w.selected = r.u8();
+        w.items = Array.from({ length: r.u8() }, () => ({ color: r.u16(), flags: r.u8(), label: r.str(), right: r.str() }));
+        break;
+      }
+      case W.INPUT: w.mode = r.u8(); w.maxLen = r.u8(); w.placeholder = r.str(); w.unit = r.str(); break;
+      case W.SLIDER: w.value = r.u8(); w.target = r.u8(); w.left = r.str(); w.right = r.str(); w.marks = Array.from({ length: r.u8() }, () => ({ v: r.u8(), color: r.u16() })); break;
+      case W.BUTTON: w.label = r.str(); break;
+      case W.HAND: w.cards = Array.from({ length: r.u8() }, () => ({ c: CARD_COLORS[r.u8()], v: String.fromCharCode(r.u8()), ok: !!r.u8(), i: r.u8() })); break;
+      case W.CARD: w.card = { c: CARD_COLORS[r.u8()], v: String.fromCharCode(r.u8()) }; w.color = CARD_COLORS[r.u8()]; w.dir = r.u8() ? -1 : 1; w.deck = r.u8(); w.info = r.str(); break;
+      case W.CANVAS: w.w = r.u8(); w.h = r.u8(); break;
+      default: throw new RangeError('élément inconnu');
+    }
+    v.widgets.push(w);
+  }
+  return v;
+}
+
+// IMAGE : lignes de la toile (4 bits par pixel, pixel de gauche dans les bits de poids faible)
+export const IMAGE_ROWS = 9;
+export function encodeImage({ id, key, y0, rows, pixels }) {
+  const x = new Writer().u8(id).u16(key).u8(y0).u8(rows);
+  const row = CANVAS_W >> 1;
+  const out = new Uint8Array(rows * row);
+  for (let y = 0; y < rows; y++) for (let k = 0; k < row; k++) {
+    const p = (y0 + y) * CANVAS_W + 2 * k;
+    out[y * row + k] = (pixels[p] & 15) | ((pixels[p + 1] & 15) << 4);
+  }
+  return x.bytes(out).done();
+}
+export function decodeImage(b) {
+  const r = new Reader(b);
+  const m = { id: r.u8(), key: r.u16(), y0: r.u8(), rows: r.u8() };
+  m.data = r.bytes(m.rows * (CANVAS_W >> 1));
+  return m;
+}
+
+// Actions génériques : [type, clé (2 octets), id de l'élément, arguments…]
+export function decodeUiAction(a) {
+  const [k0, k1, id, ...rest] = a.args;
+  return { type: a.action, key: k0 | (k1 << 8), id, args: rest };
+}
+export function encodeUiAction({ type, key, id, args = [] }) {
+  return Payload.action.enc({ game: GAME.GENERIC, action: type, args: [key & 0xff, key >> 8, id, ...args] });
 }
 
 // ---------- lien fiable au-dessus d'un transport ----------

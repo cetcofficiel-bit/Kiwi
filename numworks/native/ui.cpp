@@ -5,6 +5,11 @@
 namespace app {
 
 // ---------- dessin ----------
+// zone de découpe verticale (écrans qui défilent) ; désactivée par défaut
+static int clipT, clipB;
+static bool clipOn;
+void setClip(int top, int bottom) { clipT = top; clipB = bottom; clipOn = !(top <= 0 && bottom >= scr::H); }
+
 void fill(int x, int y, int w, int h, eadk_color_t c) {
   usb::poll();  // le dessin est lent : on continue de répondre à l'ordinateur
   if (w <= 0 || h <= 0) return;
@@ -12,6 +17,10 @@ void fill(int x, int y, int w, int h, eadk_color_t c) {
   if (y < 0) { h += y; y = 0; }
   if (x + w > scr::W) w = scr::W - x;
   if (y + h > scr::H) h = scr::H - y;
+  if (clipOn) {
+    if (y < clipT) { h -= clipT - y; y = clipT; }
+    if (y + h > clipB) h = clipB - y;
+  }
   if (w <= 0 || h <= 0) return;
   eadk_display_push_rect_uniform({(uint16_t)x, (uint16_t)y, (uint16_t)w, (uint16_t)h}, c);
 }
@@ -24,6 +33,7 @@ int textWidth(const char* s, bool large) {
 }
 
 void text(const char* s, int x, int y, bool large, eadk_color_t fg, eadk_color_t bg) {
+  if (clipOn && (y < clipT || y + (large ? 18 : 14) > clipB)) return;
   for (int k = 0; k < 8; k++) usb::poll();
   eadk_display_draw_string(s, {(uint16_t)x, (uint16_t)y}, large, fg, bg);
   for (int k = 0; k < 8; k++) usb::poll();
@@ -71,7 +81,8 @@ static void cat(char* dst, const char* src, size_t max) {
   dst[n] = 0;
 }
 
-void toast(const char* msg, uint32_t ms) {
+void toast(const char* msg, uint32_t ms, bool good) {
+  st.toastGood = good;
   size_t i = 0;
   for (; msg[i] && i < sizeof(st.toast) - 1; i++) st.toast[i] = msg[i];
   st.toast[i] = 0;
@@ -99,8 +110,9 @@ static void footer(const char* keys) {
   fill(0, scr::H - 22, scr::W, 22, col::ink);
   bool showToast = st.toast[0] && now() < st.toastUntil;
   if (showToast) {
-    fill(0, scr::H - 22, scr::W, 22, col::red);
-    textCenter(st.toast, scr::H - 18, false, col::white, col::red);
+    eadk_color_t bg = st.toastGood ? col::kiwiDark : col::red;
+    fill(0, scr::H - 22, scr::W, 22, bg);
+    textCenter(st.toast, scr::H - 18, false, col::white, bg);
   } else {
     textCenter(keys, scr::H - 18, false, col::white, col::ink);
   }
@@ -203,6 +215,7 @@ void render() {
     case Screen::Room: drawRoom(); break;
     case Screen::Connect4: drawConnect4(true); break;
     case Screen::ConfirmLeave: drawConfirm(); break;
+    case Screen::Generic: genericRender(); break;
   }
 }
 
@@ -211,10 +224,16 @@ void onRoomState() {
   if (st.screen == Screen::ConfirmLeave || st.screen == Screen::Code) { st.dirty = true; return; }
   Screen next = Screen::Home;
   if (st.haveRoom && st.room.code[0]) {
-    next = (st.room.phase == kl::ROOM_GAME && st.room.game == kl::GAME_CONNECT4 && st.room.inGame && st.haveC4) ? Screen::Connect4 : Screen::Room;
+    uint8_t ph = st.room.phase;
+    if (ph == kl::ROOM_GAME && st.room.game == kl::GAME_CONNECT4 && st.room.inGame && st.haveC4) next = Screen::Connect4;
+    else if ((ph == kl::ROOM_INTRO || ph == kl::ROOM_GAME || ph == kl::ROOM_RESULTS) && genericHave()) next = Screen::Generic;
+    else next = Screen::Room;
   }
-  if (next != st.screen) { st.screen = next; st.dirty = true; }
-  else st.dirty = true;
+  if (next != st.screen) {
+    st.screen = next;
+    if (next == Screen::Generic) genericInvalidate();
+  }
+  st.dirty = true;
 }
 
 static void joinRoom() {
@@ -255,6 +274,9 @@ bool handleKey(eadk_event_t e) {
     case Screen::Connect4:
       if (e == ev::Back) { st.screen = Screen::ConfirmLeave; st.dirty = true; return true; }
       return connect4Key(e);
+    case Screen::Generic:
+      if (e == ev::Back) { st.screen = Screen::ConfirmLeave; st.dirty = true; return true; }
+      return genericKey(e);
     case Screen::ConfirmLeave:
       if (e == ev::Ok || e == ev::Exe) {
         send(kl::LEAVE_ROOM, nullptr, 0);

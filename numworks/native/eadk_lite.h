@@ -32,7 +32,8 @@ bool kiwi_svc_usb_is_plugged();
 namespace ev {
 constexpr eadk_event_t Left = 0, Up = 1, Down = 2, Right = 3, Ok = 4, Back = 5, Home = 6, OnOff = 8,
                        Backspace = 17, Exe = 52, Toolbox = 16, Zero = 48, One = 42, Two = 43, Three = 44,
-                       Four = 36, Five = 37, Six = 38, Seven = 30;
+                       Four = 36, Five = 37, Six = 38, Seven = 30, Eight = 31, Nine = 32, Dot = 49,
+                       Plus = 45, Minus = 46, Exp = 18, Clear = 71, Exclamation = 157;
 // Événements spéciaux d'Epsilon (Ion::Events::Special) : 4 pages de 54 touches
 constexpr eadk_event_t SpecialOffset = 4 * 54;
 constexpr eadk_event_t None = SpecialOffset + 0, Termination = SpecialOffset + 1, TimerFire = SpecialOffset + 2,

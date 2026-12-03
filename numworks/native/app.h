@@ -5,9 +5,9 @@
 
 namespace app {
 
-constexpr uint16_t kAppVersion = 1;
+constexpr uint16_t kAppVersion = 2;
 
-enum class Screen : uint8_t { Home, Code, Room, Connect4, ConfirmLeave };
+enum class Screen : uint8_t { Home, Code, Room, Connect4, ConfirmLeave, Generic };
 
 // Pas d'initialiseurs ici : les variables globales doivent être de simples zéros
 // (l'appli externe n'exécute pas de constructeurs globaux). Voir reset().
@@ -34,6 +34,7 @@ struct State {
   // message temporaire en bas de l'écran
   char toast[48];
   uint32_t toastUntil;
+  bool toastGood;
   void reset() {
     screen = Screen::Home; dirty = true; rtt = -1; cursor = 3;
     code[0] = code[1] = code[2] = code[3] = 'A'; code[4] = 0;
@@ -43,7 +44,7 @@ struct State {
 extern State st;
 
 uint32_t now();
-void toast(const char* msg, uint32_t ms = 2500);
+void toast(const char* msg, uint32_t ms = 2500, bool good = false);  // good : confirmation (vert)
 void send(uint8_t type, const uint8_t* payload, size_t len);
 
 // couleurs RGB565
@@ -65,6 +66,17 @@ void render();
 bool handleKey(eadk_event_t e);  // false = quitter l'appli
 void onRoomState();
 void numToStr(int32_t v, char* out);
+void setClip(int top, int bottom);  // zone verticale où fill/text dessinent (défilement)
+
+// generic.cpp : écrans génériques (tous les jeux sauf 4 à la suite)
+bool genericHave();
+void genericReceive(const uint8_t* payload, size_t len);
+void genericImage(const uint8_t* payload, size_t len);
+void genericRender();
+void genericInvalidate();
+void genericTick();
+void genericError();
+bool genericKey(eadk_event_t e);
 
 // connect4.cpp
 void drawConnect4(bool full);
@@ -72,5 +84,6 @@ bool connect4Key(eadk_event_t e);
 void connect4Updated(bool screenChanged);
 void connect4Invalidate();
 void connect4Tick();
+void connect4Revert();  // coup refusé : on retire le jeton affiché d'avance
 
 }  // namespace app

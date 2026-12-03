@@ -11,7 +11,7 @@ export const KIWI_IFACE = { classCode: 0xff, subclassCode: 0x4b };
 export const REQ = { WRITE: 0x4b, READ: 0x4c, STATUS: 0x4d };
 export const MAX_TRANSFER = 512;
 // Envois vers la calculatrice découpés en paquets de 64 octets : un seul paquet USB
-// par transfert de contrôle (les transferts en plusieurs paquets restent à valider).
+// par transfert de contrôle (c'est la forme validée sur une vraie N0120).
 export const MAX_OUT = 64;
 
 export const hasWebUSB = () => typeof navigator !== 'undefined' && !!navigator.usb;
@@ -85,8 +85,10 @@ export class WebUsbTransport {
   constructor(device, { pollMs = 20, log = null } = {}) {
     this.device = device; this.pollMs = pollMs; this.log = log;
     this.kind = 'webusb'; this.label = 'USB (WebUSB)';
-    this.queue = []; this.listeners = []; this.closeListeners = [];
+    this.queue = []; this.listeners = []; this.closeListeners = []; this.tickListeners = []; this.lastTick = 0;
     this.running = false; this.iface = 0;
+    // numéros de départ au hasard : une nouvelle session ne se confond pas avec l'ancienne
+    this.wSeq = 1 + Math.floor(Math.random() * 0xfffe); this.rSeq = 1 + Math.floor(Math.random() * 0xfffe);
     this.stats = { outTransfers: 0, inTransfers: 0, bytesOut: 0, bytesIn: 0, stalls: 0, errors: 0 };
   }
 
@@ -113,6 +115,8 @@ export class WebUsbTransport {
 
   onData(fn) { this.listeners.push(fn); }
   onClose(fn) { this.closeListeners.push(fn); }
+  // appelé régulièrement par la boucle USB (sans minuterie du navigateur)
+  onTick(fn) { this.tickListeners.push(fn); }
 
   // État du transport côté calculatrice (requête de diagnostic 0x4D)
   async status() {
@@ -127,34 +131,47 @@ export class WebUsbTransport {
     };
   }
 
+  // Numéro d'échange suivant (1 à 65535) : la calculatrice reconnaît une répétition
+  _next(v) { return v >= 0xffff ? 1 : v + 1; }
+
+  // Boucle d'échange continue : pas de minuterie quand ça bouge (les minuteries sont
+  // ralenties par le navigateur, surtout quand l'onglet est en arrière-plan). Le rythme
+  // est donné par l'USB lui-même (environ 1 ms par échange).
   async _loop() {
-    let idle = 0;
+    let idleSince = performance.now();
     while (this.running) {
       try {
         let moved = false;
         if (this.queue.length) {
           const chunk = this.queue[0];
-          const r = await this.device.controlTransferOut(this.setup(REQ.WRITE), chunk);
+          const r = await this.device.controlTransferOut({ ...this.setup(REQ.WRITE), value: this.wSeq }, chunk);
           this.stats.outTransfers++;
-          if (r.status === 'ok') { this.queue.shift(); this.stats.bytesOut += chunk.length; moved = true; }
-          else { this.stats.stalls++; await sleep(30); } // file de la calculatrice pleine : on réessaie
+          if (r.status === 'ok') { this.queue.shift(); this.wSeq = this._next(this.wSeq); this.stats.bytesOut += chunk.length; moved = true; }
+          else this.stats.stalls++; // file de la calculatrice pleine : on lit d'abord, puis on réessaie (même numéro)
         }
-        const r = await this.device.controlTransferIn(this.setup(REQ.READ), MAX_TRANSFER);
+        const r = await this.device.controlTransferIn({ ...this.setup(REQ.READ), value: this.rSeq }, MAX_TRANSFER);
         this.stats.inTransfers++;
-        if (r.status === 'ok' && r.data && r.data.byteLength) {
-          const bytes = new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.byteLength).slice();
-          this.stats.bytesIn += bytes.length;
-          this.listeners.forEach((fn) => fn(bytes));
-          moved = true;
+        if (r.status === 'ok') {
+          this.rSeq = this._next(this.rSeq);
+          if (r.data && r.data.byteLength) {
+            const bytes = new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.byteLength).slice();
+            this.stats.bytesIn += bytes.length;
+            this.lastRx = Date.now();
+            this.listeners.forEach((fn) => fn(bytes));
+            moved = true;
+          }
         } else if (r.status === 'stall') this.stats.stalls++;
-        idle = moved ? 0 : idle + 1;
-        // plus réactif quand ça bouge, plus économe au repos
-        await sleep(moved || this.queue.length ? 2 : Math.min(this.pollMs * (idle > 50 ? 3 : 1), 60));
+        const t = performance.now();
+        if (t - this.lastTick > 40) { this.lastTick = t; this.tickListeners.forEach((fn) => fn()); }
+        if (moved || this.queue.length) idleSince = t;
+        // au repos depuis un moment et onglet visible : on souffle un peu (économie de CPU)
+        else if (t - idleSince > 1500 && !document.hidden) await sleep(4);
       } catch (e) {
         this.stats.errors++;
         if (e && (e.name === 'NotFoundError' || e.name === 'InvalidStateError')) { this._closed(e.message); return; }
-        this.log?.(`USB : ${e.message || e}`);
-        await sleep(200);
+        // erreur de transfert : on recommence avec le même numéro (pas de perte, pas de doublon)
+        if (this.stats.errors % 20 === 1) this.log?.(`USB : ${e.message || e} (repris automatiquement)`);
+        await new Promise((r) => queueMicrotask(r));
       }
     }
   }

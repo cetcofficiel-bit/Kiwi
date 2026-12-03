@@ -38,7 +38,7 @@ STRIP_SECTIONS := --remove-section='.ARM.exidx*' --remove-section='.rel.ARM.exid
   --remove-section=.llvm_addrsig --remove-section=.comment --remove-section=.note.GNU-stack
 
 SHARED := eadk_glue.cpp protocol.cpp
-KIWI_SRC := $(SHARED) main.cpp ui.cpp connect4.cpp usb_transport.cpp
+KIWI_SRC := $(SHARED) main.cpp ui.cpp connect4.cpp generic.cpp usb_transport.cpp
 TEST_SRC := $(SHARED) usb_test_main.cpp usb_transport.cpp
 HELLO_SRC := eadk_glue.cpp hello_main.cpp
 
@@ -94,9 +94,9 @@ build/host_test: protocol.cpp protocol.h tests/host_test.cpp
 
 # Simulateur sur l'ordinateur (tests automatiques de l'interface et du protocole)
 sim: build/kiwi-sim
-build/kiwi-sim: main.cpp ui.cpp connect4.cpp protocol.cpp sim/host_sim.cpp sim/sim_font.h *.h
+build/kiwi-sim: main.cpp ui.cpp connect4.cpp generic.cpp protocol.cpp sim/host_sim.cpp sim/sim_font.h *.h
 	mkdir -p build
-	g++ -std=c++17 -O1 -g -Wall -Wno-unused-parameter -fsanitize=address,undefined -o $@ main.cpp ui.cpp connect4.cpp protocol.cpp sim/host_sim.cpp
+	g++ -std=c++17 -O1 -g -Wall -Wno-unused-parameter -fsanitize=address,undefined -o $@ main.cpp ui.cpp connect4.cpp generic.cpp protocol.cpp sim/host_sim.cpp
 
 clean:
 	rm -rf build
