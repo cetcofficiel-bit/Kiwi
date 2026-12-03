@@ -32,7 +32,8 @@ export class Pano {
     this.img = document.createElement('img'); this.img.alt = ''; this.img.draggable = false;
     this.flat.appendChild(this.img);
     this.spin = document.createElement('div'); this.spin.className = 'pn-load'; this.spin.innerHTML = '<span></span>';
-    this.el.append(this.canvas, this.flat, this.spin);
+    this.hdTag = document.createElement('small'); this.hdTag.className = 'pn-hd'; this.hdTag.textContent = 'HD…';
+    this.el.append(this.canvas, this.flat, this.spin, this.hdTag);
     this.yaw = 0; this.pitch = 0; this.fov = 1.6; this.mode = 'none'; this.zoom = 1; this.pan = [0, 0];
     this._gl();
     this._bind();
@@ -55,12 +56,16 @@ export class Pano {
       for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
       this.u = Object.fromEntries(['res', 'yaw', 'pitch', 'fov'].map((n) => [n, gl.getUniformLocation(pr, n)]));
       this.gl = gl;
+      this.aniso = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
+      // taille maximale de la photo envoyée à la carte graphique (plus petite sur téléphone : mémoire)
+      const small = Math.min(screen.width, screen.height) < 700 || (navigator.deviceMemory || 8) < 4;
+      this.maxTex = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096, small ? 4096 : 8192);
     } catch (e) { console.warn('[kiwi] WebGL indisponible', e); this.gl = null; }
   }
 
   // url : adresse de l'image ; pano : 360° annoncé par la source ; keepView : on avance (garder la direction
   // du regard dans le monde) ; heading : direction de la caméra au centre de la photo, en degrés
-  async show(url, { pano = false, keepView = false, heading = null } = {}) {
+  async show(url, { pano = false, keepView = false, heading = null, hd = null } = {}) {
     const token = (this._token = (this._token || 0) + 1);
     this.el.classList.add('loading');
     const img = new Image();
@@ -84,9 +89,7 @@ export class Pano {
     if (mode === 'gl') {
       try {
         if (!this.gl) throw new Error('pas de WebGL');
-        const gl = this.gl;
-        gl.bindTexture(gl.TEXTURE_2D, this.tex);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+        this._upload(img);
       } catch (e) { console.warn('[kiwi] 360° affiché à plat', e); mode = 'strip'; }
     }
     this.mode = mode;
@@ -96,7 +99,46 @@ export class Pano {
     this._fov0 = baseFov;
     if (mode !== 'gl' && keepView) { this.el.classList.remove('step'); void this.el.offsetWidth; this.el.classList.add('step'); }
     this.render();
+    if (hd && hd !== url) this._sharpen(hd, token, mode);
     return true;
+  }
+
+  // photo en pleine résolution, chargée en arrière-plan puis substituée sans bouger la vue
+  async _sharpen(url, token, mode) {
+    this.el.classList.add('sharpening');
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.src = url;
+    try { await img.decode(); } catch { await new Promise((ok) => { img.onload = ok; img.onerror = ok; }); }
+    if (token !== this._token) return;
+    this.el.classList.remove('sharpening');
+    if (!img.naturalWidth) return;
+    try {
+      if (mode === 'gl') this._upload(img);
+      else if (mode === 'flat') this.img.src = url;
+      else return;
+      this.el.classList.add('hd');
+      this.render();
+    } catch (e) { console.warn('[kiwi] HD indisponible', e); }
+  }
+
+  // envoi à la carte graphique : taille en puissance de 2 (pour les mipmaps : texte net de loin),
+  // limitée à ce que l'appareil supporte, avec filtrage anisotrope si disponible
+  _upload(img) {
+    const gl = this.gl;
+    let w = 1024;
+    while (w * 2 <= Math.min(this.maxTex, img.naturalWidth * 1.25)) w *= 2;
+    const c = this._cv || (this._cv = document.createElement('canvas'));
+    c.width = w; c.height = w / 2;
+    const cx = c.getContext('2d');
+    cx.imageSmoothingQuality = 'high';
+    cx.drawImage(img, 0, 0, w, w / 2);
+    gl.bindTexture(gl.TEXTURE_2D, this.tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, c);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    if (this.aniso) gl.texParameterf(gl.TEXTURE_2D, this.aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(this.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    c.width = c.height = 1; // libère la mémoire du canevas intermédiaire
   }
   _anim(from, to, ms) {
     return new Promise((done) => {
@@ -116,8 +158,8 @@ export class Pano {
     this.render();
   }
   zoomBy(f) {
-    if (this.mode === 'gl') { this.fov = clamp(this.fov / f, 0.45, 1.9); this._fov0 = this.fov; }
-    else { this.zoom = clamp(this.zoom * f, 1, 5); if (this.zoom === 1) this.pan = [0, 0]; }
+    if (this.mode === 'gl') { this.fov = clamp(this.fov / f, 0.25, 1.9); this._fov0 = this.fov; }
+    else { this.zoom = clamp(this.zoom * f, 1, 8); if (this.zoom === 1) this.pan = [0, 0]; }
     this.render();
   }
 

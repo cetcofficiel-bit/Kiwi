@@ -33,6 +33,7 @@ export class MlyStreet {
     this.ready = loadMapillary().then((M) => {
       this.viewer = new M.Viewer({
         accessToken: MAPILLARY_TOKEN,
+        imageTiling: true, // morceaux en haute résolution quand on zoome : panneaux lisibles
         container: this.el,
         // pas de minicarte ni de lecteur de séquence : rien qui trahisse le lieu
         component: { cover: false, sequence: false, direction: true, keyboard: true, zoom: true, bearing: false, attribution: true, cache: true, spatial: false, tag: false, popup: false, marker: false, slider: false },

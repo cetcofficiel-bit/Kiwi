@@ -120,7 +120,7 @@ export async function openPic(spot) {
 }
 async function mlyOpen(id) {
   const tok = encodeURIComponent(MAPILLARY_TOKEN);
-  const x = await getJSON(`${MLY}/${encodeURIComponent(id)}?access_token=${tok}&fields=id,thumb_2048_url,is_pano,computed_compass_angle,compass_angle,sequence,creator`);
+  const x = await getJSON(`${MLY}/${encodeURIComponent(id)}?access_token=${tok}&fields=id,thumb_2048_url,thumb_original_url,is_pano,computed_compass_angle,compass_angle,sequence,creator`);
   let ids = SEQ.get(x.sequence);
   if (!ids && x.sequence) {
     ids = getJSON(`${MLY}/image_ids?access_token=${tok}&sequence_id=${encodeURIComponent(x.sequence)}`).then((j) => (j.data || []).map((d) => String(d.id))).catch(() => []);
@@ -132,7 +132,7 @@ async function mlyOpen(id) {
   const at = (d) => (i < 0 ? null : list[Math.max(0, Math.min(list.length - 1, i + d * STEP))]);
   const nx = at(1), pv = at(-1);
   return {
-    url: x.thumb_2048_url, pano: !!x.is_pano, heading: x.computed_compass_angle ?? x.compass_angle ?? 0,
+    url: x.thumb_2048_url, hd: x.thumb_original_url || null, pano: !!x.is_pano, heading: x.computed_compass_angle ?? x.compass_angle ?? 0,
     next: nx && nx !== String(x.id) ? { s: 'm', ref: nx } : null,
     prev: pv && pv !== String(x.id) ? { s: 'm', ref: pv } : null,
     credit: `Image Mapillary${x.creator?.username ? ` par ${x.creator.username}` : ''}, CC BY-SA 4.0`,
@@ -146,7 +146,7 @@ async function pnxOpen(href) {
   const nx = link('next'), pv = link('prev');
   const who = (f.providers || []).map((p) => p.name).filter(Boolean)[0] || pr['geovisio:producer'] || '';
   return {
-    url: f.assets?.sd?.href || f.assets?.hd?.href, pano: isPano(f), heading: pr['view:azimuth'] || 0,
+    url: f.assets?.sd?.href || f.assets?.hd?.href, hd: f.assets?.hd?.href || null, pano: isPano(f), heading: pr['view:azimuth'] || 0,
     next: nx ? { s: 'p', ref: nx } : null, prev: pv ? { s: 'p', ref: pv } : null,
     credit: `Photo Panoramax${who ? ` par ${who}` : ''}${pr.license ? `, ${pr.license}` : ''}`,
     link: 'https://panoramax.fr',

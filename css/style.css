@@ -1549,3 +1549,6 @@ body.wolf-night .glass { background: rgba(255, 255, 255, .93); }
 .geo-view:has(.mly) .geo-walk { bottom: 44px; }
 .pn.step .pn-flat { animation: pn-step .35s ease-out; }
 @keyframes pn-step { from { opacity: .3; transform: scale(1.08); } to { opacity: 1; transform: none; } }
+.pn-hd { position: absolute; right: 10px; top: 10px; display: none; padding: 2px 8px; border-radius: 8px; background: rgba(0, 0, 0, .5); color: #fff; font: 700 .7rem var(--font); }
+.pn.sharpening .pn-hd { display: block; animation: pn-pulse 1s ease-in-out infinite alternate; }
+@keyframes pn-pulse { from { opacity: .45; } to { opacity: 1; } }
